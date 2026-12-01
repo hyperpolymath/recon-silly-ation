@@ -27,9 +27,20 @@ agda_setup() {
   [ "$n" -eq 1 ] || { echo "FAIL: expected one standard-library.agda-lib under $GUIX_ENVIRONMENT/lib/agda, found $n" >&2; return 1; }
   AGDA_DIR=$(mktemp -d)
   export AGDA_DIR
-  printf '%s\n' "$lib" > "$AGDA_DIR/libraries"
-  sed -n 's/^name:[[:space:]]*//p' "$lib" > "$AGDA_DIR/defaults"
-  echo "agda: standard library $(cat "$AGDA_DIR/defaults") from $lib"
+  # The gate checks with -W error, and Agda treats interfaces built without it
+  # as stale and rechecks the imported library modules. The Guix store is
+  # read-only, so it cannot write them there: Agda gets a writable copy of the
+  # pinned library instead. The flags stay as the gate sets them; the copy is
+  # the same sources, rechecked under them.
+  cp -rL "$(dirname "$lib")" "$AGDA_DIR/stdlib"
+  chmod -R u+w "$AGDA_DIR/stdlib"
+  local copy="$AGDA_DIR/stdlib/$(basename "$lib")"
+  # Guix points AGDA_LIBDIRS at the store copy; with both registered the
+  # library name is ambiguous, so only the writable copy is registered.
+  unset AGDA_LIBDIRS
+  printf '%s\n' "$copy" > "$AGDA_DIR/libraries"
+  sed -n 's/^name:[[:space:]]*//p' "$copy" > "$AGDA_DIR/defaults"
+  echo "agda: standard library $(cat "$AGDA_DIR/defaults") from $lib, checked in a writable copy"
 }
 
 failed=0
