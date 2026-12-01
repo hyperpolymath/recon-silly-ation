@@ -69,8 +69,7 @@ jobs:
             exit 1
           fi
 
-          DEED=$(bash scripts/deed-field.sh --find . || true)
-          if [ -z "$DEED" ] || ! bash scripts/deed-field.sh --has "$DEED" status; then
+          if ! DEED=$(bash scripts/deed-field.sh --find .) || ! bash scripts/deed-field.sh --has "$DEED" status; then
             echo "::error::the repo deed (<repo>_chora.deed) with a (status) clause is required"
             exit 1
           fi
