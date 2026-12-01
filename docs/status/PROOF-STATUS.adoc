@@ -301,8 +301,16 @@ fails on `sorry`. In the pinned Guix shell (`ebdc236c`): Idris2 0.7.0
 included (no holes; REPL `:total` on `r5Locality`, `r5LocalityBack`,
 `zoneClosed`, `noTauNoMerge`); `tests/core_check.sh` 21 of 21 and the 4
 reject files each rejected with one type error beside a control that
-typechecks. Agda 2.7.0.1 (`Properties.agda`, `Propagation.agda`), Coq 8.18.0
-(`TypeSafety.v`) and Lean 4.29.0 (`ApiTypes.lean`) PASS under the ported gate.
+typechecks. Coq 8.18.0 (`TypeSafety.v`) and Lean 4.29.0 (`ApiTypes.lean`) PASS under
+the ported gate. Agda, corrected: the first local run reported PASS only because
+it ran as root and Agda rewrote 161 standard-library interfaces inside the Guix
+store (under `-W error` it treats the shipped interfaces as stale); in CI, as an
+unprivileged user, it failed with `Failed to write interface`. Fixed in
+`build/proofs/check-in-guix.sh`: Agda checks against a writable copy of the
+pinned library, flags unchanged. Rerun as an unprivileged user: Agda 2.7.0.1
+`Properties.agda` and `Propagation.agda` PASS, and `guix gc --verify=contents`
+reports no modified store item (the modified local item was deleted and
+rebuilt first). A planted `{-# OPTIONS -W noerror #-}` is still refused.
 Watched to fail: a planted `believe_me` in `Graph.idr` (`DANGEROUS (used in
 code)`), and the reject files above.
 |===
