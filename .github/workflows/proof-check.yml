@@ -13,6 +13,7 @@ on:
       - 'tests/core_check.sh'
       - 'verification/proofs/**'
       - 'scripts/check-proofs.sh'
+      - 'scripts/scan-dangerous.sh'
       - 'build/proofs/**'
       - '.github/workflows/proof-check.yml'
   pull_request:
@@ -23,6 +24,7 @@ on:
       - 'tests/core_check.sh'
       - 'verification/proofs/**'
       - 'scripts/check-proofs.sh'
+      - 'scripts/scan-dangerous.sh'
       - 'build/proofs/**'
       - '.github/workflows/proof-check.yml'
   workflow_dispatch:

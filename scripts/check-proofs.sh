@@ -71,18 +71,21 @@ MANIFEST_FILE="$PROOF_DIR/MANIFEST"
 # CMD      : executable that must be on PATH (absent => FAIL, never skip).
 # EXT      : file extension, for the "unlisted proof" coverage scan.
 # ERROR_RE : if non-empty, output must not match it even when the exit code is 0.
-#            Only idris2 needs this (its --check exits 0 on a missing import);
-#            for lean4 it is a harmless belt-and-braces guard.
+#            idris2 needs it (its --check exits 0 on a missing import), and so
+#            does lean4: `lean` exits 0 on `sorry`, reporting only a warning.
+#            coqc exits 0, silently, on `Admitted`, so no pattern can catch it;
+#            check_one therefore also runs scripts/scan-dangerous.sh on every
+#            module, for every prover.
 case "$PROVER" in
   idris2) CMD=idris2; EXT=idr;  ERROR_RE='^Error:' ;;
-  lean4)  CMD=lean;   EXT=lean; ERROR_RE='error:'  ;;
+  lean4)  CMD=lean;   EXT=lean; ERROR_RE="error:|declaration uses 'sorry'" ;;
   agda)   CMD=agda;   EXT=agda; ERROR_RE=''        ;;
   coq)    CMD=coqc;   EXT=v;    ERROR_RE=''        ;;
 esac
 
 check_one() {
   # $1 source-root (rel to ROOT), $2 module (rel to source-root).
-  # Sets LAST_OUT to the tool output on failure; returns 0 iff the module compiles.
+  # Sets LAST_OUT to the tool output on failure; returns 0 iff the module compiles and uses no escape hatch in code.
   local root="$1" rel="$2" out rc
   set +e
   case "$PROVER" in
@@ -95,15 +98,32 @@ check_one() {
               fi
             fi ;;
     lean4)  out="$(cd "$ROOT/$root" && lean          "$rel" 2>&1)"; rc=$? ;;
-    # PROOF-POLICY §2.1 (2026-11-01): the canonical theory-proof invocation.
-    agda)   out="$(cd "$ROOT/$root" && agda --safe --without-K --cubical-compatible "$rel" 2>&1)"; rc=$? ;;
+    # Canonical theory invocation, PROOF-POLICY §2.1 (standards): --safe --without-K
+    # --cubical-compatible, with -W error so any warning fails. Suppress NO warning
+    # (no -W noX). Do not weaken. A module's own OPTIONS pragma could override the
+    # command line (e.g. {-# OPTIONS -W noerror #-}), so a gated module that sets
+    # any warning flag (-W / --warning) in a pragma fails before Agda runs. Newlines
+    # are joined first: Agda reads them as spaces inside a pragma, so a pragma split
+    # across lines must not slip past. A commented-out pragma is refused too; that is
+    # deliberate fail-closed (telling `--` comments from `--warning` needs Agda's
+    # lexer), and the remedy is to delete the dead line.
+    agda)   if pragma="$(tr '\n' ' ' <"$ROOT/$root/$rel" | grep -oE '\{-#[[:space:]]*OPTIONS[^#]*(-W|--warning)')"; then
+              out="Error: OPTIONS pragma sets a warning flag, overriding the gate's -W error: $pragma"; rc=1
+            else
+              out="$(cd "$ROOT/$root" && agda --safe --without-K --cubical-compatible -W error "$rel" 2>&1)"; rc=$?
+            fi ;;
     coq)    out="$(cd "$ROOT/$root" && coqc           "$rel" 2>&1)"; rc=$? ;;
   esac
   set -e
-  if [ "$rc" -eq 0 ] && { [ -z "$ERROR_RE" ] || ! grep -qE "$ERROR_RE" <<<"$out"; }; then
-    LAST_OUT=""; return 0
+  if [[ "$rc" -ne 0 ]] || { [[ -n "$ERROR_RE" ]] && grep -qE "$ERROR_RE" <<<"$out"; }; then
+    LAST_OUT="$out"; return 1
   fi
-  LAST_OUT="$out"; return 1
+  # A module that compiles but uses an escape hatch (believe_me, sorry,
+  # Admitted, ...) in code is not a proof. Comments are ignored.
+  if ! out="$(bash "$ROOT/scripts/scan-dangerous.sh" "$root/$rel" 2>&1)"; then
+    LAST_OUT="$out"; return 1
+  fi
+  LAST_OUT=""; return 0
 }
 
 echo "=== $PROVER proof check ==="
