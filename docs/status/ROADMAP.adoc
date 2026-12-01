@@ -44,7 +44,17 @@ measured census it rests on.
 * [x] `integration_test.zig` has real bodies: 6 tests that call the static
       library through the C header.
 
-=== M2 — Reconciliation core: surfaces, slots, constraint propagation (0%)
+=== M2 — Reconciliation core: surfaces, slots, constraint propagation
+
+Language: an Idris2 reference with a Zig implementation (ADR 0003, owner
+ruling 2026-12-01, amending D-1's Rust core).
+
+* [x] Reference core for one slot (`src/core/Recon/`): classification
+      (agree, proposal along the authority edge, finding for review), apply
+      with stale-input refusal, findings whose evidence class comes from
+      their tier. Behaviour: `tests/core_check.sh`, 13 cases (2026-12-01).
+* [ ] Zig implementation of the core beside reconcile v0, and the
+      conformance corpus runner that checks it against the reference.
 * [ ] Surface extractors for README, deed/A2ML, CHANGELOG, GitHub metadata,
       ipkg/Zig exports, CI, links.
 * [ ] Constraint network and propagation to fixpoint; findings with evidence
@@ -53,7 +63,7 @@ measured census it rests on.
       rule ships with a falsifier corpus.
 * [ ] Self-dogfood: the tool reports this repository's own drift.
 
-=== M3 — Proofs (ledger: docs/status/PROOF-STATUS.adoc; 3 proven of 25 rows)
+=== M3 — Proofs (ledger: docs/status/PROOF-STATUS.adoc; 9 proven of 25 rows)
 * [x] R-9a to R-9c: the Result code table round-trips and is injective,
       checked by Idris2 0.7.0 through `check-proofs.sh` (2026-11-09); the Zig
       half is tested by Aspect 3's value comparison.
@@ -69,12 +79,13 @@ measured census it rests on.
       `channels.scm`. All four (idris2, agda, coq, lean4) passed on #82
       (2026-11-17). Idris2 0.7.0 is packaged here, and Agda runs with its
       primitive modules compiled; both fixes are to offer upstream to Guix.
-* [ ] Project obligations: propagation monotone and idempotent; confinement
-      (edits stay in the constraint component); attribution locality (no
-      propagation path from per-file credit to repo-wide authorship);
-      stale-input refusal. Prover per `standards/3-practice/PROOF-POLICY.adoc`:
-      Idris2 for the IR, Creusot/Pearlite and Verus for the Rust, Agda
-      (rechecked in Rocq and Lean) for theory, `ungraded` until checked.
+* [x] Project obligations proven on the reference (2026-12-01): R-1 and R-2
+      in Agda (`Propagation.agda`, `PWG-3`), and R-4, R-6a, R-6b and R-7 in
+      Idris2 by construction (`src/core/Recon/Core.idr`); R-8's first half
+      (`Finding.idr`).
+* [ ] Still open: R-3 (determinism), R-5 (attribution locality, needs the
+      constraint graph), R-8's I-JSON/JCS round trip, R-10 (bounded check of
+      the Zig apply path), and the Rocq and Lean legs of R-1 and R-2.
 
 === M4 — ForthWall (0%, deferred)
 * Bounded rule VM beneath the reconciler. Not on the MVP path: v0.1 rules are

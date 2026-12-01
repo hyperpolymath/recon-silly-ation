@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= ADR 0003: The reconciliation core is an Idris2 reference with a Zig implementation
+:toc:
+:sectnums:
+
+Date: 2026-12-01
+
+== Status
+
+Accepted. Records the owner's ruling of 2026-12-01, given through the
+selector in the session that opened this ADR ("Idris2 reference + Zig",
+the option marked most elegant and correct). It amends ruling D-1
+(2026-10-27, ultraplan §8), which chose a Rust core verified with
+Creusot/Pearlite and Verus.
+
+== Context
+
+Ruling D-1 put the propagation core in Rust. Since then reconcile v0 (#83)
+was built in Zig, under the docs-pipeline rulings DP10 and DP11, and the
+FFI seam is Zig. PROOF-POLICY names no verifier for Zig, and keeping a Rust
+core beside the Zig checker would put a third language in the repository
+and let the two implementations drift.
+
+The obligations split the way PROOF-POLICY §1 splits them: R-1 to R-3 are
+theory (Agda, rechecked in Rocq and Lean); R-4 to R-8 are engineering
+properties of the solver and its IR (Idris2).
+
+== Decision
+
+. *The reference is Idris2*: `src/core/Recon/`. The engineering obligations
+  are stated as types and discharged where the code is: a `Proposal s` value
+  carries, as erased fields, the evidence that it follows the slot's
+  authority edge (R-7), edits only the slot's own observations (R-4) and
+  records the hash of every observation read (R-6a); `apply` returns patches
+  only with evidence that every recorded hash is current (R-6b); a patch
+  writes the authority's literal value (D152); a finding's evidence class is
+  derived from its tier and its constructor is private (R-8, first half).
+. *The theory is Agda*: `verification/proofs/agda/Propagation.agda` proves
+  R-1 and R-2 for any narrowing step, under
+  `agda --safe --without-K --cubical-compatible` with no warnings.
+. *The implementation is Zig*, beside reconcile v0. It is not verified: it
+  is checked against the reference by a conformance corpus (the cases of
+  `tests/core/CoreCheck.idr` are its first entries), the shape trope-checker
+  uses (Idris2 reference, fast core, shared corpus). Its rows are
+  `tested-only`, never `proven`.
+. *R-6b and R-10 move from Rust to Zig.* R-6b's apply-side refusal is proven
+  on the reference; the Zig apply path is `tested-only` against it. R-10
+  becomes a bounded check of the Zig apply path with a planted stale input,
+  recorded with its bounds. Kani does not apply.
+
+== Consequences
+
+* No Rust in this repository, and no deviation from PROOF-POLICY to record:
+  Idris2 and Agda are the provers the policy names for these obligations.
+* Two implementations to keep in step. The conformance corpus is the
+  contract; a case the Zig side fails is a bug in the Zig side unless the
+  reference is shown wrong.
+* What is proven is the reference. A claim about the shipped Zig behaviour
+  rests on the corpus and is graded `tested-only`.
+* Still open: R-3 (determinism, independence of extraction order), R-5
+  (attribution locality, which needs the constraint graph), the I-JSON/JCS
+  round trip of R-8, the Rocq and Lean recheck legs of R-1 and R-2, the Zig
+  implementation and the corpus runner.

@@ -44,5 +44,7 @@ for p in "$@"; do
     *) echo "unknown prover: $p" >&2; exit 2 ;;
   esac || { echo "FAIL: $p toolchain or setup" >&2; failed=$((failed + 1)); continue; }
   bash scripts/check-proofs.sh "$p" || failed=$((failed + 1))
+  # The Idris2 leg also runs the core reference's behaviour check (ADR 0003).
+  if [ "$p" = idris2 ]; then bash tests/core_check.sh || failed=$((failed + 1)); fi
 done
 exit "$failed"
