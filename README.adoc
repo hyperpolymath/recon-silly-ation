@@ -104,8 +104,9 @@ just validate            # structure + metadata checks
 == What you get
 
 * *Machine-readable metadata* — the repo deed `recon-silly-ation_chora.deed`;
-  legacy a2ml `STATE`, `META`, `ECOSYSTEM`, `PLAYBOOK`, `AGENTIC`, `NEUROSYM` in
-  `.machine_readable/descriptiles/` and `CLADE`, `anchors/ANCHOR` in `.machine_readable/6a2/`, so tools and agents can read the project's state and boundaries.
+  legacy a2ml `STATE`, `META`, `ECOSYSTEM` in
+  `.machine_readable/descriptiles/` and `anchors/ANCHOR` in `.machine_readable/6a2/`
+  (the other former descriptiles are clauses of the deed), so tools and agents can read the project's state and boundaries.
 * *AI gatekeeper protocol* — `0-AI-MANIFEST.a2ml` is the universal entry point that
   tells an AI agent how to work in this repo before it touches anything.
 * *Typed ABI/FFI seam* — `src/interface/Abi/` (Idris2 types; the result-code
