@@ -2,9 +2,9 @@
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 = recon-silly-ation Roadmap
 
-STATE's journal. Milestones mirror `.machine_readable/descriptiles/STATE.a2ml`
-`[route-to-mvp]` (legacy A2ML, frozen; the deed will carry them after
-migration). Percentages are evidence-backed, not aspirational: a milestone
+STATE's journal (state-v1 decision, option B): the lifecycle claim is the deed's
+`(status)` and `(maturity)` clauses; the milestones, blockers and next actions
+that `STATE.a2ml` held live here. Percentages are evidence-backed, not aspirational: a milestone
 is complete when the gates named in `TEST-NEEDS.adoc` pass.
 
 == Current Status

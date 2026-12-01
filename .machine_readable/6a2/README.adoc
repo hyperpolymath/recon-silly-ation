@@ -10,11 +10,11 @@ and these legacy files await deletion, not extension.
 ## Files (now in `../descriptiles/`)
 
 - `AGENTIC.a2ml` (removed; `(agentic)` clause of the repo deed) - AI agent operational gating, safety controls
-- `ECOSYSTEM.a2ml` - Project ecosystem position, relationships, explicit boundaries
-- `META.a2ml` - Architecture decisions (ADRs), development practices, design rationale
+- `ECOSYSTEM.a2ml` (removed; `(ecosystem)` clause of the repo deed) - Project ecosystem position, relationships, explicit boundaries
+- `META.a2ml` (removed; `(meta)` clause of the repo deed) - Architecture decisions (ADRs), development practices, design rationale
 - `NEUROSYM.a2ml` (removed; `(neurosym)` clause of the repo deed) - Symbolic semantics, composition algebra
 - `PLAYBOOK.a2ml` (removed; `(playbook)` clause of the repo deed) - Executable plans, operational runbooks
-- `STATE.a2ml` - Project state, phase, milestones, session history
+- `STATE.a2ml` (removed; `(status)`/`(maturity)` clauses and docs/status/ROADMAP.adoc) - Project state, phase, milestones, session history
 
 ## Standards Compliance
 

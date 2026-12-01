@@ -172,6 +172,7 @@ self-assess:
 # Verify OpenSSF Best Practices prerequisites — fails if any required file is missing
 verify:
     #!/usr/bin/env bash
+    cd "{{justfile_directory()}}"
     set -euo pipefail
 
     echo "=== OpenSSF Best Practices Verification ==="
@@ -203,9 +204,15 @@ verify:
     check_file "LICENSE"
     check_either "CONTRIBUTING.md" "CONTRIBUTING.adoc"
     check_either "README.adoc" "README.md"
-    check_file ".machine_readable/descriptiles/STATE.a2ml"
-    check_file ".machine_readable/descriptiles/META.a2ml"
-    check_file ".machine_readable/descriptiles/ECOSYSTEM.a2ml"
+    check_file "recon-silly-ation_chora.deed"
+    for c in status maturity meta ecosystem; do
+        if bash scripts/deed-field.sh --has recon-silly-ation_chora.deed "$c"; then
+            echo "  OK:   recon-silly-ation_chora.deed ($c)"
+        else
+            echo "  FAIL: recon-silly-ation_chora.deed lacks ($c)"
+            ERRORS=$((ERRORS + 1))
+        fi
+    done
     check_either "CHANGELOG.md" "CHANGELOG.adoc"
 
     # Check at least 1 workflow exists
