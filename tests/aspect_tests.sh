@@ -54,7 +54,7 @@ while IFS= read -r -d '' f; do
         warn "Missing SPDX header: $f"
         MISSING_SPDX=$((MISSING_SPDX + 1))
     fi
-done < <(find src/ -type f \( -name "*.rs" -o -name "*.zig" -o -name "*.res" -o -name "*.ex" -o -name "*.exs" -o -name "*.gleam" -o -name "*.idr" -o -name "*.sh" \) -print0 2>/dev/null)
+done < <(find src/ \( -name .zig-cache -o -name zig-out -o -name build \) -prune -o -type f \( -name "*.rs" -o -name "*.zig" -o -name "*.res" -o -name "*.ex" -o -name "*.exs" -o -name "*.gleam" -o -name "*.idr" -o -name "*.sh" \) -print0 2>/dev/null)
 
 if [ "$MISSING_SPDX" -eq 0 ]; then
     pass "All source files have SPDX headers"
@@ -182,6 +182,30 @@ if [ -d "$ABI_DIR" ] && [ -d "$FFI_SRC" ]; then
     fi
 else
     pass "ABI/FFI not applicable (no $ABI_DIR or $FFI_SRC)"
+fi
+
+# ═══════════════════════════════════════════════════════════════════════
+# Aspect 3b: slot classes. The observe stage (Zig) may use only the classes
+# of the reference (src/core/Recon/Graph.idr), in the same order: Kind and
+# Scope, the Idris2 constructors kebab-cased.
+# ═══════════════════════════════════════════════════════════════════════
+bold "Aspect 3b: slot classes (Graph.idr and observe.zig)"
+
+GRAPH="src/core/Recon/Graph.idr"; OBSERVE="src/interface/ffi/src/observe.zig"
+if [ -f "$GRAPH" ] && [ -f "$OBSERVE" ]; then
+    for T in Kind Scope; do
+        IDR=$(sed -n "s/^data $T = //p" "$GRAPH" | tr -d ' ' | tr '|' '\n' | sed -e 's/\([a-z]\)\([A-Z]\)/\1-\2/g' | tr 'A-Z' 'a-z')
+        ZIG=$(sed -n "s/^pub const $T = enum { \(.*\) };/\1/p" "$OBSERVE" | tr -d ' @"' | tr ',' '\n' | grep .)
+        if [ -z "$IDR" ] || [ -z "$ZIG" ]; then
+            fail "$T: cannot read the classes from $GRAPH or $OBSERVE"
+        elif [ "$IDR" = "$ZIG" ]; then
+            pass "$T agrees: $(printf '%s ' $ZIG)"
+        else
+            fail "$T differs: Graph.idr [$(printf '%s ' $IDR)] observe.zig [$(printf '%s ' $ZIG)]"
+        fi
+    done
+else
+    pass "Slot classes not applicable (no $GRAPH or $OBSERVE)"
 fi
 
 # ═══════════════════════════════════════════════════════════════════════
