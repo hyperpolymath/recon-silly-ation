@@ -109,7 +109,7 @@
     :coordination reposystem
     (related :name "standards" :relationship standard-source :notes "Defines the RSR standard, the deed and K9 grammars, and the proof policy this repository follows.")
     (related :name "rsr-template-repo" :relationship minted-from :notes "The template this repository was instantiated from on 2026-06-21.")
-    (related :name "gv-clade-index" :relationship registry :notes "Clade registry; registration is the owner's act, not derived from this deed.")
+    (related :name "chora-registry" :relationship registry :notes "The estate registry of repo identities (formerly gv-clade-index; the rename does not remint ids, U1); registration is the owner's act, not derived from this deed.")
     (related :name "stapeln" :relationship build-tooling :notes "Layer-based container build system; scaffolding inherited from the template.")
     (related :name "selur-compose" :relationship build-tooling :notes "Service composition; scaffolding inherited from the template.")
     (related :name "k9-svc" :relationship validation-tooling :notes "Runs the self-validating k9.ncl checks (.machine_readable/self-validating/).")
