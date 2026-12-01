@@ -132,19 +132,21 @@ implementation DecEq Result where
   decEq NullPointer OutOfMemory = No (\case Refl impossible)
   decEq NullPointer NullPointer = Yes Refl
 
-||| Opaque handle for library resources
-||| Invariant: Handle pointer must be non-null
+||| Opaque handle for library resources: the `recon_silly_ation_handle *`
+||| the C header declares. It is an `AnyPtr`, not a 64-bit integer, so its
+||| width is the target's pointer width and RefC passes it as a pointer.
+||| Invariant: the pointer is non-null, by the runtime's own null test
+||| (`prim__nullAnyPtr` is 1 for a null pointer, 0 otherwise).
 public export
 record Handle where
   constructor MkHandle
-  ptr : Bits64
-  0 prf : So (ptr /= 0)
+  ptr : AnyPtr
+  0 prf : So (prim__nullAnyPtr ptr == 0)
 
-||| Returns Nothing if pointer is null
+||| Returns Nothing if the pointer is null
 public export
-createHandle : Bits64 -> Maybe Handle
-createHandle 0 = Nothing
-createHandle ptr = case decSo (ptr /= 0) of
+createHandle : AnyPtr -> Maybe Handle
+createHandle ptr = case decSo (prim__nullAnyPtr ptr == 0) of
   Yes p => Just (MkHandle ptr p)
   No _ => Nothing
 

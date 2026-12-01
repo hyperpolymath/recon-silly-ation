@@ -32,9 +32,13 @@ measured census it rests on.
 * [x] ABI and FFI name the same symbols (`recon_silly_ation_*` in
       `librecon_silly_ation`) and the same five-case `Result` enum, aligned
       in #74; checked by Aspect 3.
-* [ ] The seam is a bijection: five Zig exports are not bound (R-9f), and
-      no check reads the built library (R-9g) or builds with a C header (R-9h).
-* [ ] `integration_test.zig` has real bodies.
+* [x] The seam is a bijection (2026-12-01): the Idris2 bindings, the C header
+      `src/interface/ffi/include/recon_silly_ation.h` and both built libraries
+      name the same 9 functions (`scripts/check-seam-symbols.sh`, R-9f, R-9g),
+      and an Idris2 program calls through it under Chez and RefC
+      (`tests/seam_call.sh`, R-9h). CI: `seam-check.yml`.
+* [x] `integration_test.zig` has real bodies: 6 tests that call the static
+      library through the C header.
 
 === M2 — Reconciliation core: surfaces, slots, constraint propagation (0%)
 * [ ] Surface extractors for README, deed/A2ML, CHANGELOG, GitHub metadata,
@@ -50,7 +54,8 @@ measured census it rests on.
       checked by Idris2 0.7.0 through `check-proofs.sh` (2026-11-09); the Zig
       half is tested by Aspect 3's value comparison.
 * [ ] The rest of R-9: R-9d `tested-only` (symbol names, source text),
-      R-9e `argued` (C types), R-9f, R-9g and R-9h `open`.
+      R-9e to R-9h `tested-only` since 2026-12-01 (C types checked by RefC's
+      compile against the header; built-library symbols; Chez and RefC calls).
 * [x] Template proofs ground-truthed: 2 Idris2 modules, Agda and Coq pass;
       4 Idris2 modules quarantined with their compiler errors (the template
       quarantines the same four); Lean passes since 2026-11-17 (ApiTypes.lean synced from the template).

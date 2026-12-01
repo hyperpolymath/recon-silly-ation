@@ -13,10 +13,14 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    // Position-independent: the static library links into PIE executables
+    // (the default on current toolchains, and what RefC produces), and the
+    // shared library needs it anyway.
     const main_module = b.createModule(.{
         .root_source_file = b.path("src/main.zig"),
         .target = target,
         .optimize = optimize,
+        .pic = true,
     });
 
     const lib = b.addLibrary(.{
@@ -24,7 +28,21 @@ pub fn build(b: *std.Build) void {
         .root_module = main_module,
         .linkage = .static,
     });
+    // Self-contained for a C linker: std.json's float parsing calls
+    // compiler-rt helpers (128-bit float compare and round) that a C
+    // toolchain's libgcc does not provide.
+    lib.bundle_compiler_rt = true;
+    lib.installHeader(b.path("include/recon_silly_ation.h"), "recon_silly_ation.h");
     b.installArtifact(lib);
+
+    // The shared library that Idris2's Chez backend loads at run time
+    // (`%foreign "C:...,librecon_silly_ation"` in Abi/Foreign.idr).
+    const shared = b.addLibrary(.{
+        .name = "recon_silly_ation",
+        .root_module = main_module,
+        .linkage = .dynamic,
+    });
+    b.installArtifact(shared);
 
     // `reconcile` CLI: report-only consistency checks (ADR 0002).
     const cli_module = b.createModule(.{
@@ -44,12 +62,21 @@ pub fn build(b: *std.Build) void {
     });
     const run_main_tests = b.addRunArtifact(main_tests);
 
-    // ... and the FFI integration test suite in test/integration_test.zig.
+    // ... and the FFI integration test suite in test/integration_test.zig,
+    // which calls the static library through the C header (translated
+    // here), the way a C or RefC consumer does.
+    const header = b.addTranslateC(.{
+        .root_source_file = b.path("include/recon_silly_ation.h"),
+        .target = target,
+        .optimize = optimize,
+    });
     const integration_module = b.createModule(.{
         .root_source_file = b.path("test/integration_test.zig"),
         .target = target,
         .optimize = optimize,
+        .imports = &.{.{ .name = "recon_silly_ation", .module = header.createModule() }},
     });
+    integration_module.linkLibrary(lib);
     const integration_tests = b.addTest(.{
         .root_module = integration_module,
     });

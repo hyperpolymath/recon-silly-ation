@@ -12,11 +12,13 @@ const std = @import("std");
 const VERSION = "0.1.0";
 const BUILD_INFO = "recon_silly_ation built with Zig " ++ @import("builtin").zig_version_string;
 
-/// Thread-local error storage
-threadlocal var last_error: ?[]const u8 = null;
+/// Thread-local error storage. Every message is a string literal, so it is
+/// NUL-terminated and has static storage: recon_silly_ation_last_error hands
+/// out its pointer without allocating, and the caller must not free it.
+threadlocal var last_error: ?[:0]const u8 = null;
 
-/// Set the last error message
-fn setError(msg: []const u8) void {
+/// Set the last error message (a string literal)
+fn setError(msg: [:0]const u8) void {
     last_error = msg;
 }
 
@@ -122,31 +124,8 @@ export fn recon_silly_ation_process(handle: ?*Handle, input: u32) Result {
 // String Operations
 //==============================================================================
 
-/// Get a string result (example)
-/// Caller must free the returned string
-export fn recon_silly_ation_get_string(handle: ?*Handle) ?[*:0]const u8 {
-    const h = handle orelse {
-        setError("Null handle");
-        return null;
-    };
-    const impl = toImpl(h);
-
-    if (!impl.initialized) {
-        setError("Handle not initialized");
-        return null;
-    }
-
-    // Example: allocate and return a string
-    const result = impl.allocator.dupeZ(u8, "Example result") catch {
-        setError("Failed to allocate string");
-        return null;
-    };
-
-    clearError();
-    return result.ptr;
-}
-
-/// Free a string allocated by the library
+/// Free a string the library returned to the caller (today only the result
+/// of recon_silly_ation_reconcile, allocated with the page allocator).
 export fn recon_silly_ation_free_string(str: ?[*:0]const u8) void {
     const s = str orelse return;
     const allocator = std.heap.page_allocator;
@@ -212,54 +191,14 @@ test "reconcile export round trip" {
 }
 
 //==============================================================================
-// Array/Buffer Operations
-//==============================================================================
-
-/// Process an array of data
-export fn recon_silly_ation_process_array(
-    handle: ?*Handle,
-    buffer: ?[*]const u8,
-    len: u32,
-) Result {
-    const h = handle orelse {
-        setError("Null handle");
-        return .null_pointer;
-    };
-
-    const buf = buffer orelse {
-        setError("Null buffer");
-        return .null_pointer;
-    };
-    const impl = toImpl(h);
-
-    if (!impl.initialized) {
-        setError("Handle not initialized");
-        return .@"error";
-    }
-
-    // Access the buffer
-    const data = buf[0..len];
-    _ = data;
-
-    // Process data here
-
-    clearError();
-    return .ok;
-}
-
-//==============================================================================
 // Error Handling
 //==============================================================================
 
-/// Get the last error message
-/// Returns null if no error
+/// Get the last error message of the calling thread, or null if none.
+/// Static storage: the caller must not free it.
 export fn recon_silly_ation_last_error() ?[*:0]const u8 {
     const err = last_error orelse return null;
-
-    // Return C string (static storage, no need to free)
-    const allocator = std.heap.page_allocator;
-    const c_str = allocator.dupeZ(u8, err) catch return null;
-    return c_str.ptr;
+    return err.ptr;
 }
 
 //==============================================================================
@@ -274,41 +213,6 @@ export fn recon_silly_ation_version() [*:0]const u8 {
 /// Get build information
 export fn recon_silly_ation_build_info() [*:0]const u8 {
     return BUILD_INFO.ptr;
-}
-
-//==============================================================================
-// Callback Support
-//==============================================================================
-
-/// Callback function type (C ABI)
-pub const Callback = *const fn (u64, u32) callconv(.c) u32;
-
-/// Register a callback
-export fn recon_silly_ation_register_callback(
-    handle: ?*Handle,
-    callback: ?Callback,
-) Result {
-    const h = handle orelse {
-        setError("Null handle");
-        return .null_pointer;
-    };
-
-    const cb = callback orelse {
-        setError("Null callback");
-        return .null_pointer;
-    };
-    const impl = toImpl(h);
-
-    if (!impl.initialized) {
-        setError("Handle not initialized");
-        return .@"error";
-    }
-
-    // Store callback for later use
-    _ = cb;
-
-    clearError();
-    return .ok;
 }
 
 //==============================================================================
@@ -338,6 +242,15 @@ test "error handling" {
 
     const err = recon_silly_ation_last_error();
     try std.testing.expect(err != null);
+    try std.testing.expectEqualStrings("Null handle", std.mem.span(err.?));
+    // Static storage: the same pointer every time, nothing to free.
+    try std.testing.expectEqual(err, recon_silly_ation_last_error());
+
+    // A successful call clears it.
+    const handle = recon_silly_ation_init() orelse return error.InitFailed;
+    defer recon_silly_ation_free(handle);
+    try std.testing.expectEqual(Result.ok, recon_silly_ation_process(handle, 0));
+    try std.testing.expect(recon_silly_ation_last_error() == null);
 }
 
 test "version" {

@@ -13,7 +13,7 @@ The obligations themselves are defined in
 
 == Census
 
-3 rows `proven`, 2 `tested-only`, 4 `argued`, 16 `open`: 25 rows in all.
+3 rows `proven`, 7 `tested-only`, 2 `argued`, 13 `open`: 25 rows in all.
 Of those, 18 are this repository's own obligations (R-1 to R-10, R-9 split
 into R-9a to R-9h) and 7 are the template's mandatory obligations (ABI-1 to
 ABI-5, TP-1, TP-2, from `docs/status/PROOF-NEEDS.adoc`) as they apply to
@@ -54,35 +54,35 @@ source yet). This is a count of rows, not a measure of confidence
 |`tested-only`
 |`tests/aspect_tests.sh` Aspect 3, every run
 |`tests/aspect_tests.sh` (symbols, library name)
-|Source text only: a declaration left inside a comment would satisfy it, and it says nothing about what the built library exports (R-9g). Names only; signatures are R-9e.
+|Source text only: a declaration left inside a comment would satisfy it. R-9g checks the built library.
 
 |R-9e
-|Each binding's C types match the Zig signature: `c_int` read as `Bits32` (same width; every code is non-negative), `u32` as `Bits32`, pointers as `Bits64`.
-|`argued`
-|-
-|`src/interface/Abi/Foreign.idr` (doc comments), reviewed 2026-11-09
-|Read by hand. `Bits64` for a pointer holds on 64-bit targets only; WASM32 is not covered.
+|Each binding's C types match the Zig signature and the C header: `c_int` read as `Bits32` (same width; every code is non-negative), `u32` as `Bits32`, `i64` as `Bits64` (same width, two's complement), pointers as `AnyPtr` or `Ptr String`, strings in as NUL-terminated UTF-8 with an explicit byte length.
+|`tested-only`
+|`tests/seam_call.sh`: the RefC build compiles every binding's generated call against `recon_silly_ation.h` (gcc, `-Werror` except `discarded-qualifiers`), and both backends run 10 checks through the seam (2026-12-01)
+|`src/interface/Abi/Foreign.idr`, `src/interface/ffi/include/recon_silly_ation.h`
+|A C compiler checks argument and return types against the header; the header against the Zig signatures is read by hand, and the Zig integration tests compile the header against the library. Pointers are `AnyPtr` since 2026-12-01, so the width is the target's (WASM32 no longer excluded by the types; not run there). `Int64` is not a RefC FFI type in Idris2 0.7.0, hence `Bits64` for the PR number.
 
 |R-9f
 |Reverse direction: every function the Zig FFI exports is bound by the Idris2 ABI, so the seam is a bijection rather than an injection.
-|`open`
-|-
-|`src/interface/ffi/src/main.zig`
-|Fails today: `get_string`, `free_string`, `process_array`, `build_info` and `register_callback` are exported and not bound. Aspect 3 only warns about them. Either bind them or stop exporting them.
+|`tested-only`
+|`tests/aspect_tests.sh` Aspect 3 (source names, fails since 2026-12-01 rather than warning) and `scripts/check-seam-symbols.sh` (built libraries), every run of `seam-check.yml`
+|`src/interface/ffi/src/main.zig`, `src/interface/Abi/Foreign.idr`
+|Closed 2026-12-01 by binding the real functions (`reconcile`, `free_string`, `build_info`, `last_error`, `version`) and no longer exporting the template stubs `get_string`, `process_array` and `register_callback`, which did nothing. Names only; types are R-9e.
 
 |R-9g
-|The library `build.zig` actually builds exports every bound symbol.
-|`open`
-|-
-|`src/interface/ffi/build.zig`
-|Needs a check on the built artefact (its dynamic symbol table), not the source text R-9d reads.
+|The library `build.zig` actually builds exports every bound symbol, and nothing else.
+|`tested-only`
+|`scripts/check-seam-symbols.sh`: four lists the same set (Idris2 bindings, header declarations, `nm -D` of the shared library, `nm` of the static library); 9 functions (2026-12-01). Watched to fail on a misspelt header declaration.
+|`src/interface/ffi/build.zig`, `scripts/check-seam-symbols.sh`
+|The built artefacts, for the native target of the run. Other targets are not built.
 
 |R-9h
 |A program built with Idris2's RefC backend calls through the seam.
-|`open`
-|-
-|`src/interface/Abi/Foreign.idr`
-|RefC code generation succeeds with the `Bits32` return (2026-11-09; `Int32` made it fail), but the C compile fails: no C header declares the symbols. Idris2 does not generate one, and the repository ships none.
+|`tested-only`
+|`tests/seam_call.sh`: `tests/seam/SeamCall.idr` built with the Chez backend (shared library) and with RefC (header, static library), each running 10 checks, including the error paths and the copy of returned JSON before it is freed (2026-12-01)
+|`tests/seam/SeamCall.idr`, `tests/seam_call.sh`
+|One program and its inputs, not every call sequence. RefC needs `-Wno-error=discarded-qualifiers` because it stores pointer results in `void *`; the header's `const` stays the contract.
 
 |R-1
 |Propagation is monotone: domains only shrink.
@@ -157,9 +157,9 @@ source yet). This is a count of rows, not a measure of confidence
 |ABI-1
 |Non-null pointers: a `Handle` can never hold a null pointer.
 |`proven`
-|As R-9a; watched to fail: `MkHandle 0 Oh` is rejected (`Mismatch between: True and False`), `MkHandle 1 Oh` accepted (2026-11-09)
-|`src/interface/Abi/Types.idr:Handle` (erased field `So (ptr /= 0)`), `createHandle`
-|Idris2 side only. It does not say the pointer is live, aligned or owned, and nothing establishes those: Zig's `?*Handle` does not, and a caller can keep a `Handle` after `free`. Callers must ensure them.
+|As R-9a; watched to fail: `MkHandle prim__getNullAnyPtr Oh` is rejected (`Can't solve constraint between: True and intToBool (prim__eq_Int (prim__nullAnyPtr prim__getNullAnyPtr) 0)`), and so is every handle not built by `createHandle` (2026-12-01; before, a `Bits64` handle accepted `MkHandle 1 Oh`)
+|`src/interface/Abi/Types.idr:Handle` (erased field `So (prim__nullAnyPtr ptr == 0)`), `createHandle`
+|`ASSUMED`: the runtime's null test `prim__nullAnyPtr` (Idris2 support library, `idris2_isNull`) is correct. Idris2 side only: it does not say the pointer is live, aligned or owned, and nothing establishes those: Zig's `?*Handle` does not, and a caller can keep a `Handle` after `free`. Callers must ensure them.
 
 |ABI-2
 |Memory layout of every struct that crosses the seam (`HasSize`, `HasAlignment`).
@@ -173,12 +173,12 @@ source yet). This is a count of rows, not a measure of confidence
 |`open`
 |-
 |`src/interface/Abi/Types.idr` (`CType`)
-|Only 64-bit is assumed (R-9e). The template's `Platform.idr` is quarantined.
+|The seam's types no longer assume 64-bit (R-9e), but only the native x86_64 target is built and run. The template's `Platform.idr` is quarantined.
 
 |ABI-4
 |FFI return types match the C side.
-|`argued`
-|-
+|`tested-only`
+|As R-9e
 |R-9e
 |The same obligation as R-9e, listed under the template's ID.
 
@@ -257,10 +257,24 @@ A planted `postulate` fails under `--safe`.
 |2026-11-09, Lean
 |Not run: the Lean installer was refused in the session. The template
 file stays unverified here.
+
+|2026-11-17, all four provers in CI
+|`proof-check.yml` (#82): idris2, agda, coq and lean4 from the Guix
+manifest at the pinned revision (`build/proofs/`), every push to `main`
+that touches proofs. Lean 4.29.0 checks the synced `ApiTypes.lean`.
+
+|2026-12-01, the seam (R-9e to R-9h, ABI-1, ABI-4)
+|Zig 0.16.0: `zig build test` 17 of 17 (11 unit, 6 integration through the
+C header). `scripts/check-seam-symbols.sh`: 9 functions in all four lists;
+watched to fail on a misspelt header declaration. `tests/seam_call.sh`
+in the Guix shell (`PROOF_PROVERS="idris2 seam"`, Idris2 0.7.0, Guix gcc):
+Chez and RefC both 10 of 10. `scripts/check-proofs.sh idris2`: the three
+`src/interface/Abi` modules PASS after `Handle` became an `AnyPtr`. CI:
+`seam-check.yml`.
 |===
 
-None of these runs in CI yet. Until one does, a receipt holds for the commit
-it names and must be rerun after any change to the files it covers.
+`proof-check.yml` and `seam-check.yml` rerun these on every change to the
+files they cover; a receipt above holds for the commit it names.
 
 == Template placeholders
 
@@ -282,7 +296,7 @@ above. Their gate state:
 |`verification/proofs/idris2/ABI/Compliance.idr` |quarantine |imports the two above
 |`verification/proofs/agda/Properties.agda` |gated, PASS |canonical Agda invocation
 |`verification/proofs/coq/TypeSafety.v` |gated, PASS |
-|`verification/proofs/lean4/ApiTypes.lean` |gated, not run |an API statement; PROOF-POLICY §1 puts those in Idris2
+|`verification/proofs/lean4/ApiTypes.lean` |gated, PASS |synced from the template 2026-11-17; an API statement; PROOF-POLICY §1 puts those in Idris2
 |`verification/proofs/tlaplus/StateMachine.tla` |not gated |a model check would be `tested-only`
 |===
 

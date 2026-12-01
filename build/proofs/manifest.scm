@@ -151,9 +151,11 @@ so checking a file does not need to write to the store.")
     (arguments
      (cons* #:agda agda-with-primitives (package-arguments agda-stdlib)))))
 
-;; PROOF_PROVERS (space-separated: idris2 agda coq lean4) narrows the
+;; PROOF_PROVERS (space-separated: idris2 agda coq lean4 seam) narrows the
 ;; manifest, so one prover's build failure does not block the others' jobs.
-;; Unset, it holds every prover.
+;; Unset, it holds every prover. `seam` is not a prover: it adds the C
+;; toolchain and GMP headers that tests/seam_call.sh needs for Idris2's RefC
+;; backend (ledger row R-9h); use it together with idris2.
 (define wanted
   (let ((v (getenv "PROOF_PROVERS")))
     (if (and v (not (string-null? v)))
@@ -166,7 +168,8 @@ so checking a file does not need to write to the store.")
  (list (specifications->manifest
         (append '("bash" "coreutils" "diffutils" "findutils" "gawk" "grep" "sed")
                 (if (want? "coq") '("coq") '())
-                (if (want? "lean4") '("lean4") '())))
+                (if (want? "lean4") '("lean4") '())
+                (if (want? "seam") '("gcc-toolchain" "gmp") '())))
        (packages->manifest
         (append (if (want? "idris2") (list idris2-0.7) '())
                 (if (want? "agda")
