@@ -1,0 +1,137 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+#
+# a2ml-legacy-allow.txt — SHRINK-ONLY ledger of the A2ML files still live in
+# this repository (108 on 2026-12-01). Read by scripts/check-no-a2ml.sh here,
+# and by standards scripts/check-a2ml-archived.sh in the deed lane.
+#
+# A2ML is retired (owner rulings D99, D269c, D312, D313). Each entry is one
+# exact path: no globs, so a file added later cannot hide under a pattern. An
+# entry whose file has gone (translated or deleted) must leave this ledger in
+# the same commit. It may only shrink. Never add a fact to a listed file.
+#
+# Conversion of these files waits for kyX, whose first front end is the A2ML
+# converter (owner ruling D313). Owner ruling 2026-12-01 for this repository:
+# "Ledger now, kyX later". Their facts are not yet clauses of
+# recon-silly-ation_chora.deed, for these reasons:
+#   * the per-directory 0.N-AI-MANIFEST.a2ml ply manifests (and the nested
+#     0-AI-MANIFEST.a2ml files): the ply-manifest decision maps them to a
+#     (ply …) clause, which this deed does not carry and which is not to be
+#     written by hand in bulk;
+#   * the root 0-AI-MANIFEST.a2ml: its facts are the deed's (manifest) clause,
+#     but rhodibot.yml, build/just/init.just and root-allow.txt still name it;
+#   * 6a2/anchors/ANCHOR.a2ml: its [semantic-authority-files] block names four
+#     files that do not exist and is not in the deed's (anchor) clause;
+#   * the contractile files (Must, Trust, Intent, Adjust, Bust, Dust), the
+#     integrations, ENSAID_CONFIG, AI.a2ml, the policies, CRG-CRITERIA and
+#     TSDM: no mapping spec covers them.
+# The deed's (policies …) clauses mirror the three policies files.
+#
+.github/0.1-AI-MANIFEST.a2ml
+.machine_readable/0.1-AI-MANIFEST.a2ml
+.machine_readable/6a2/0-AI-MANIFEST.a2ml
+.machine_readable/6a2/anchors/0-AI-MANIFEST.a2ml
+.machine_readable/6a2/anchors/ANCHOR.a2ml
+.machine_readable/ENSAID_CONFIG.a2ml
+.machine_readable/ai/0.2-AI-MANIFEST.a2ml
+.machine_readable/ai/AI.a2ml
+.machine_readable/configs/0.2-AI-MANIFEST.a2ml
+.machine_readable/contractiles/Adjustfile.a2ml
+.machine_readable/contractiles/Intentfile.a2ml
+.machine_readable/contractiles/Mustfile.a2ml
+.machine_readable/contractiles/Trustfile.a2ml
+.machine_readable/contractiles/bust/Bustfile.a2ml
+.machine_readable/contractiles/dust/Dustfile.a2ml
+.machine_readable/integrations/feedback-o-tron.a2ml
+.machine_readable/integrations/groove.a2ml
+.machine_readable/integrations/proven.a2ml
+.machine_readable/integrations/verisimdb.a2ml
+.machine_readable/integrations/vexometer.a2ml
+.machine_readable/policies/0.2-AI-MANIFEST.a2ml
+.machine_readable/policies/MAINTENANCE-AXES.a2ml
+.machine_readable/policies/MAINTENANCE-CHECKLIST.a2ml
+.machine_readable/policies/SOFTWARE-DEVELOPMENT-APPROACH.a2ml
+.machine_readable/scripts/0.2-AI-MANIFEST.a2ml
+.machine_readable/scripts/forge/0.3-AI-MANIFEST.a2ml
+.machine_readable/scripts/lifecycle/0.3-AI-MANIFEST.a2ml
+.machine_readable/scripts/verification/0.3-AI-MANIFEST.a2ml
+0-AI-MANIFEST.a2ml
+container/0.1-AI-MANIFEST.a2ml
+docs/0.1-AI-MANIFEST.a2ml
+docs/architecture/0.2-AI-MANIFEST.a2ml
+docs/attribution/0.2-AI-MANIFEST.a2ml
+docs/decisions/0.2-AI-MANIFEST.a2ml
+docs/developer/0.2-AI-MANIFEST.a2ml
+docs/governance/0.1-AI-MANIFEST.a2ml
+docs/governance/CRG-CRITERIA.a2ml
+docs/governance/TSDM.a2ml
+docs/governance/audit/0.2-AI-MANIFEST.a2ml
+docs/governance/audit/compliance/0.3-AI-MANIFEST.a2ml
+docs/governance/audit/effects/0.3-AI-MANIFEST.a2ml
+docs/governance/audit/systems/0.3-AI-MANIFEST.a2ml
+docs/governance/maintenance/0.2-AI-MANIFEST.a2ml
+docs/governance/maintenance/adaptive/0.3-AI-MANIFEST.a2ml
+docs/governance/maintenance/corrective/0.3-AI-MANIFEST.a2ml
+docs/governance/maintenance/perfective/0.3-AI-MANIFEST.a2ml
+docs/governance/planning/0.2-AI-MANIFEST.a2ml
+docs/governance/planning/could/0.3-AI-MANIFEST.a2ml
+docs/governance/planning/must/0.3-AI-MANIFEST.a2ml
+docs/governance/planning/should/0.3-AI-MANIFEST.a2ml
+docs/legal/0.2-AI-MANIFEST.a2ml
+docs/practice/0.2-AI-MANIFEST.a2ml
+docs/reports/0.2-AI-MANIFEST.a2ml
+docs/reports/compliance/0.3-AI-MANIFEST.a2ml
+docs/reports/maintenance/0.3-AI-MANIFEST.a2ml
+docs/reports/performance/0.3-AI-MANIFEST.a2ml
+docs/reports/quality/0.3-AI-MANIFEST.a2ml
+docs/reports/security/0.3-AI-MANIFEST.a2ml
+docs/standards/0.2-AI-MANIFEST.a2ml
+docs/theory/0.2-AI-MANIFEST.a2ml
+docs/theory/computing/0.3-AI-MANIFEST.a2ml
+docs/theory/formalisms/0.3-AI-MANIFEST.a2ml
+docs/theory/mathematics/0.3-AI-MANIFEST.a2ml
+docs/theory/ontologies/0.3-AI-MANIFEST.a2ml
+docs/theory/other/0.3-AI-MANIFEST.a2ml
+docs/theory/socio-technical/0.3-AI-MANIFEST.a2ml
+docs/whitepapers/0.2-AI-MANIFEST.a2ml
+docs/whitepapers/academic/0.3-AI-MANIFEST.a2ml
+docs/whitepapers/industry/0.3-AI-MANIFEST.a2ml
+docs/whitepapers/outreach/0.3-AI-MANIFEST.a2ml
+docs/wikis/0.2-AI-MANIFEST.a2ml
+examples/0.1-AI-MANIFEST.a2ml
+features/0.1-AI-MANIFEST.a2ml
+features/boj-server/0.2-AI-MANIFEST.a2ml
+features/panic-attacker/0.2-AI-MANIFEST.a2ml
+features/ssg/0.2-AI-MANIFEST.a2ml
+machine-readable-design/canonical-directory-structure/Adjustfile.a2ml
+machine-readable-design/canonical-directory-structure/Intentfile.a2ml
+machine-readable-design/canonical-directory-structure/Mustfile.a2ml
+machine-readable-design/canonical-directory-structure/Trustfile.a2ml
+machine-readable-design/canonical-directory-structure/bust/Bustfile.a2ml
+machine-readable-design/canonical-directory-structure/dust/Dustfile.a2ml
+src/0.1-AI-MANIFEST.a2ml
+src/aspects/0.2-AI-MANIFEST.a2ml
+src/aspects/integrity/0.3-AI-MANIFEST.a2ml
+src/aspects/observability/0.3-AI-MANIFEST.a2ml
+src/aspects/security/0.3-AI-MANIFEST.a2ml
+src/bridges/0.2-AI-MANIFEST.a2ml
+src/contracts/0.2-AI-MANIFEST.a2ml
+src/core/0.2-AI-MANIFEST.a2ml
+src/definitions/0.2-AI-MANIFEST.a2ml
+src/errors/0.2-AI-MANIFEST.a2ml
+src/interface/0.2-AI-MANIFEST.a2ml
+src/interface/Abi/0.3-AI-MANIFEST.a2ml
+src/interface/ffi/0.3-AI-MANIFEST.a2ml
+src/interface/ffi/src/0.4-AI-MANIFEST.a2ml
+src/interface/ffi/test/0.4-AI-MANIFEST.a2ml
+src/interface/generated/0.3-AI-MANIFEST.a2ml
+src/interface/generated/abi/0.4-AI-MANIFEST.a2ml
+verification/0.1-AI-MANIFEST.a2ml
+verification/benchmarks/0.2-AI-MANIFEST.a2ml
+verification/coverage/0.2-AI-MANIFEST.a2ml
+verification/fuzzing/0.2-AI-MANIFEST.a2ml
+verification/proofs/0.2-AI-MANIFEST.a2ml
+verification/safety_case/0.2-AI-MANIFEST.a2ml
+verification/simulations/0.2-AI-MANIFEST.a2ml
+verification/tests/0.2-AI-MANIFEST.a2ml
+verification/traceability/0.2-AI-MANIFEST.a2ml
