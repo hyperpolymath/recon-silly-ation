@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+= ADR 0004: Extractors project upstream records through a slot table; prose parsing stays in docudactyl
+:toc:
+:sectnums:
+
+Date: 2026-12-01
+
+== Status
+
+Accepted. Records the owner's rulings of 2026-12-01, given through the
+selector: build the constraint graph and R-5 (PR A) and the data-driven slot
+table with a Zig `observe` stage (PR B) as two PRs; ask docudactyl for an
+attribution field before writing any code there. One choice inside it, the
+table's format, departs from the ultraplan and is marked as such below.
+
+== Context
+
+Ultraplan §4.1 gives each surface an extractor `view_i : Repo → Partial(Facts)`.
+The docs pipeline (`docs/pipeline/docs-pipeline-design.adoc`) already gives
+prose ingest to docudactyl: its `docs-ingest` writes `reconcile-input/v0`
+bundles (one `docmodel/v0` per AsciiDoc or Markdown file: title, SPDX,
+headings, anchors, links, references, with spans and sha256). Measured on
+this repository on 2026-12-01: 441 files and 146 prose documents, clean.
+The chora deed has its own canonical reader, `scripts/deed-field.sh`. A second
+prose parser or deed parser here would cross those boundaries and drift from
+them (doctrine 12 and 14).
+
+== Decision
+
+. *No prose parsing and no deed parsing here.* `observe`
+  (`src/interface/ffi/src/observe.zig`) reads records other tools make:
+  docudactyl's bundle, `deed-facts/v0` (made by `scripts/deed-facts.sh` through
+  `deed-field.sh`) and `git-authors/v0` (`scripts/git-authors.sh`). It writes
+  `observations/v0`: per slot, the observations (value, surface, span, hash)
+  and the gaps, a source the table names that the input does not provide,
+  with the reason. A gap is never filled by a guess.
+. *Slots are data.* `src/definitions/slots.json` (`slot-table/v0`) maps each
+  slot to its sources, its class, its comparison map and its authority. The
+  table fails closed: unknown fields, kinds or sources; a per-file slot
+  reading a repo-wide source, or the reverse (which would widen credit to the
+  repository, R-5); an authority that is not one of the slot's sources.
+. *Slot classes are the reference's.* `observe`'s `Kind` and `Scope` are
+  `Recon.Graph`'s constructors, in order; `tests/aspect_tests.sh` Aspect 3b
+  fails if they differ.
+. *Per-file credit comes from docudactyl.* Copyright and credit lines are
+  requested as a docmodel `attribution` field (docudactyl#99). Until it lands,
+  the credit slots hold the per-file git authors only, and the run reports
+  the missing field as its one gap.
+. *Departure from the ultraplan, marked.* §4.3 puts rules as data in a
+  `.k9.ncl` contract. The slot table here is I-JSON/JCS instead, because Zig
+  cannot evaluate Nickel and Nickel is not in the pinned Guix channel
+  (`ebdc236c`). The most elegant arm is still a K9 Kennel contract, validated
+  by `k9-validate.sh --strict` and exported for `observe`; it becomes
+  reachable once a pinned Nickel is. The *constraint* table of §4.3 (the
+  relations between slots) is not part of this ADR and keeps the K9 plan.
+
+== Consequences
+
+* What a slot observes is reviewable as data, and a new slot is a table row.
+* `observe` depends on docudactyl's model. A field docudactyl does not carry
+  is a gap here, and the fix goes upstream.
+* Two Zig toolchains until docudactyl#100 is settled: `observe-check.yml`
+  builds docs-ingest with docudactyl's pinned 0.15.2.
+* Deed observations have no span: `deed-field.sh` reports values only. The
+  deed is the authority for the slots that read it and is never patched, so
+  this costs evidence detail, not correctness; a span-reporting deed reader
+  belongs in standards, not here.
+* The observe stage is `tested-only` (`zig build test`, `tests/observe_e2e.sh`):
+  what is proven is the reference's handling of the slots it is given (R-5),
+  not that `observe` classes each slot rightly.
