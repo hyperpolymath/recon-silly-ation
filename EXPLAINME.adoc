@@ -81,20 +81,61 @@ Caveat:
 == Proof Ledger
 
 Derived from `docs/status/PROOF-STATUS.adoc`, which is canonical and holds
-the receipts, the template placeholders and the theory grades. 3 rows
-`proven`, 2 `tested-only`, 4 `argued`, 16 `open`, of 25. The rows that are
+the receipts, the template placeholders and the theory grades. 9 rows
+`proven`, 7 `tested-only`, 2 `argued`, 7 `open`, of 25. The rows that are
 proven, tested or argued are listed below. The open ones, listed in
 PROOF-STATUS, are:
 
-* the rest of the ABI seam: the reverse direction (R-9f), the built
-library's exports (R-9g) and a RefC build (R-9h);
-* the core's obligations (R-1 to R-8, R-10), which wait on code that does
-not exist yet;
+* R-3 (determinism, independence of extraction order) and R-5 (attribution
+locality, which needs the constraint graph);
+* R-8 as a whole: its first half (evidence class derived from tier) is
+proven, the I-JSON/JCS round trip is not stated yet;
+* R-10 (a bounded check of the Zig apply path, which does not exist yet);
 * ABI-3, TP-1 and TP-2.
+
+The core's proofs are about its Idris2 reference (`src/core/Recon/`) and its
+Agda theory; the Zig implementation is checked against the reference by a
+conformance corpus and is `tested-only` (ADR 0003).
 
 [cols="2,1,2,2,2",options="header"]
 |===
 | Obligation | Status | Checker (version, flags) | Where | Trust boundary
+
+| Propagation only shrinks domains (R-1)
+| proven (`PWG-3`)
+| Agda 2.7.0.1, agda-stdlib 2.3, `--safe --without-K --cubical-compatible -W error`
+| `verification/proofs/agda/Propagation.agda:R-1`
+| Theory, for any narrowing step; no Rocq or Lean leg yet
+
+| Propagation ends at a fixpoint and is idempotent (R-2)
+| proven (`PWG-3`)
+| As above
+| `verification/proofs/agda/Propagation.agda:R-2-fixpoint`, `R-2-idempotent`
+| As above
+
+| A proposal edits only its slot's observations (R-4)
+| proven
+| Idris2 0.7.0, `%default total`, `scripts/check-proofs.sh idris2` (no holes); by construction
+| `src/core/Recon/Core.idr:Proposal`
+| The reference only; per slot
+
+| A proposal records the hash of every surface it read (R-6a)
+| proven
+| As R-4
+| `src/core/Recon/Core.idr:Proposal`
+| The reference only
+
+| Applying a proposal is refused on any stale hash (R-6b)
+| proven
+| As R-4
+| `src/core/Recon/Core.idr:apply`
+| The reference only; the Zig apply path is not written yet
+
+| A proposal follows the declared authority edge and writes its literal value (R-7, D152)
+| proven
+| As R-4
+| `src/core/Recon/Core.idr:Proposal`, `patchesWriteAuthority`
+| The reference only; the authority itself is input from the deed
 
 | `Result` code table round-trips (R-9a)
 | proven
@@ -112,7 +153,7 @@ not exist yet;
 | proven
 | As above
 | `src/interface/Abi/Types.idr:Handle`
-| Idris2 side only; not liveness or ownership
+| Assumes the runtime's null test; not liveness or ownership
 
 | Zig enum values equal the Idris2 codes (R-9c)
 | tested-only
@@ -124,13 +165,31 @@ not exist yet;
 | tested-only
 | `tests/aspect_tests.sh` Aspect 3, every run
 | `tests/aspect_tests.sh`
-| Source text, names only; not the built library
+| Source text, names only
 
-| Binding C types match the Zig signatures (R-9e, ABI-4)
-| argued
-| -
-| `src/interface/Abi/Foreign.idr`
-| Read by hand; 64-bit targets only
+| Binding C types match the Zig signatures and the header (R-9e, ABI-4)
+| tested-only
+| `tests/seam_call.sh` (RefC compiles every call against the header)
+| `src/interface/Abi/Foreign.idr`, `src/interface/ffi/include/recon_silly_ation.h`
+| Header against Zig read by hand; native target only
+
+| Every export is bound: the seam is a bijection (R-9f)
+| tested-only
+| Aspect 3 and `scripts/check-seam-symbols.sh`
+| `src/interface/ffi/src/main.zig`
+| Names only
+
+| The built libraries export exactly the bound symbols (R-9g)
+| tested-only
+| `scripts/check-seam-symbols.sh` (`nm` of both libraries)
+| `src/interface/ffi/build.zig`
+| Native target only
+
+| An Idris2 program calls through the seam under Chez and RefC (R-9h)
+| tested-only
+| `tests/seam_call.sh`
+| `tests/seam/SeamCall.idr`
+| One program and its inputs
 
 | Struct layout and C ABI compliance (ABI-2, ABI-5)
 | argued

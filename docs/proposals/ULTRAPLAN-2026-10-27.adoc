@@ -402,6 +402,14 @@ PROOF-POLICY §1.2, owner ruling 2026-11-07); the statements that would
 hold for any propagation-based reconciler are theory (Agda, rechecked in
 Rocq and Lean, no Mathlib). Status tokens are the §5 vocabulary.
 
+_Amended 2026-12-01 (ADR 0003, owner ruling)._ The core is an Idris2
+reference with a Zig implementation, not a Rust core: R-6b's apply side is
+proven on the Idris2 reference and the Zig apply path is `tested-only`
+against it; R-10 is a bounded check of the Zig apply path, and Kani no
+longer applies. Rows R-1, R-2, R-4, R-6a, R-6b and R-7 are proven on the
+reference (`docs/status/PROOF-STATUS.adoc`). The table below is kept as
+written on 2026-10-27.
+
 _Amended 2026-11-09 to the policy as it now stands._ Theory entrypoints run
 `agda --safe --without-K --cubical-compatible` (§2.1), which
 `scripts/check-proofs.sh agda` now does. Theory rows carry a Proof Witness

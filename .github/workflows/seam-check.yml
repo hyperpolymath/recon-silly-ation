@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: MPL-2.0
+# ABI seam check (ledger rows R-9f, R-9g, R-9h): the Zig FFI's tests, the
+# four-way symbol bijection on the built libraries, and an Idris2 program
+# calling through the seam under the Chez and RefC backends.
+name: Seam check
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/interface/**'
+      - 'tests/seam/**'
+      - 'tests/seam_call.sh'
+      - 'scripts/check-seam-symbols.sh'
+      - 'build/proofs/**'
+      - '.github/workflows/seam-check.yml'
+  pull_request:
+    paths:
+      - 'src/interface/**'
+      - 'tests/seam/**'
+      - 'tests/seam_call.sh'
+      - 'scripts/check-seam-symbols.sh'
+      - 'build/proofs/**'
+      - '.github/workflows/seam-check.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Zig 0.16.0 (build.zig targets it), pinned by its published sha256.
+  ZIG_VERSION: '0.16.0'
+  ZIG_SHA256: '70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00'
+
+jobs:
+  zig:
+    name: Zig tests and symbol bijection
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Zig (pinned tarball, sha256 checked)
+        run: |
+          set -euo pipefail
+          f="zig-x86_64-linux-${ZIG_VERSION}.tar.xz"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$f" "https://ziglang.org/download/${ZIG_VERSION}/$f"
+          echo "${ZIG_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-${ZIG_VERSION}" >> "$GITHUB_PATH"
+      - name: zig build test (unit tests, and integration tests through the C header)
+        working-directory: src/interface/ffi
+        run: zig build test --summary all
+      - name: zig build (static and shared library, header, reconcile CLI)
+        working-directory: src/interface/ffi
+        run: zig build
+      - name: Symbol bijection on the built libraries (R-9f, R-9g)
+        run: bash scripts/check-seam-symbols.sh
+
+  call:
+    name: Idris2 calls through the seam (R-9h)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install Zig (pinned tarball, sha256 checked)
+        run: |
+          set -euo pipefail
+          f="zig-x86_64-linux-${ZIG_VERSION}.tar.xz"
+          curl --proto '=https' --tlsv1.2 -fsSL -o "$RUNNER_TEMP/$f" "https://ziglang.org/download/${ZIG_VERSION}/$f"
+          echo "${ZIG_SHA256}  $RUNNER_TEMP/$f" | sha256sum -c -
+          tar -xf "$RUNNER_TEMP/$f" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/zig-x86_64-linux-${ZIG_VERSION}" >> "$GITHUB_PATH"
+      - name: zig build
+        working-directory: src/interface/ffi
+        run: zig build
+      - name: Install Guix (Ubuntu package) and start its daemon
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y guix
+          sudo systemctl start guix-daemon
+          guix --version
+      - name: Chez and RefC programs call the library (Guix Idris2, C toolchain)
+        env:
+          PROOF_PROVERS: idris2 seam
+          LC_ALL: C.UTF-8
+        run: |
+          guix time-machine -C build/proofs/channels.scm -- \
+            shell --rebuild-cache -m build/proofs/manifest.scm -- \
+            bash tests/seam_call.sh

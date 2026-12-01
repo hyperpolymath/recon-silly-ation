@@ -5,3 +5,4 @@
 # `agda --safe --without-K --cubical-compatible`, Agda 2.6.3, standard-library
 # 1.7.3 (Ubuntu packages); a planted postulate fails as it should.
 verification/proofs/agda|Properties.agda|gated| template; compiles (2026-11-09)
+verification/proofs/agda|Propagation.agda|gated| own; R-1 (domains only shrink) and R-2 (fixpoint, idempotent); no warnings under -W error (2026-12-01)

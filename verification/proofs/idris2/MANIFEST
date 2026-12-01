@@ -20,3 +20,5 @@ verification/proofs/idris2|ABI/Layout.idr|quarantine| Undefined name NonZero; Un
 verification/proofs/idris2|ABI/Platform.idr|quarantine| Undefined name LTE (needs Data.Nat); No type declaration for ABI.Platform.ptrSizeAtLeast4
 verification/proofs/idris2|ABI/Pointers.idr|quarantine| ABI.Pointers.SafePtr.(.nonNull) is not accessible in this context (erased field projected); unification failure in handlePtrEq
 verification/proofs/idris2|ABI/Compliance.idr|quarantine| imports quarantined ABI.Layout and ABI.Platform; fails on their errors
+src/core|Recon/Core.idr|gated| own; reconciliation core reference (ADR 0003): R-4, R-6a, R-7 by construction (Proposal's fields), R-6b (apply needs freshness evidence), D152 (patchesWriteAuthority)
+src/core|Recon/Finding.idr|gated| own; R-8 first half: evidence class derived from tier, constructor private (evidenceIsDerived, suggestedCannotGate)

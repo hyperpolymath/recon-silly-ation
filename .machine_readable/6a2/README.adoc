@@ -2,19 +2,19 @@
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 # A2ML 6a2 Directory
 
-This directory now holds only `CLADE.a2ml`, `anchors/` and `0-AI-MANIFEST.a2ml`.
+This directory now holds only `anchors/` and `0-AI-MANIFEST.a2ml`. `CLADE.a2ml` was removed: its facts are the `(identity)`, `(clade)`, `(forges)`, `(lineage)` and `(status)` clauses of the repo deed.
 The six descriptiles listed below moved to `../descriptiles/` (Hypatia SD004).
 A2ML is retired: the repo deed `recon-silly-ation_chora.deed` is authoritative,
 and these legacy files await deletion, not extension.
 
 ## Files (now in `../descriptiles/`)
 
-- `AGENTIC.a2ml` - AI agent operational gating, safety controls
-- `ECOSYSTEM.a2ml` - Project ecosystem position, relationships, explicit boundaries
-- `META.a2ml` - Architecture decisions (ADRs), development practices, design rationale
-- `NEUROSYM.a2ml` - Symbolic semantics, composition algebra
-- `PLAYBOOK.a2ml` - Executable plans, operational runbooks
-- `STATE.a2ml` - Project state, phase, milestones, session history
+- `AGENTIC.a2ml` (removed; `(agentic)` clause of the repo deed) - AI agent operational gating, safety controls
+- `ECOSYSTEM.a2ml` (removed; `(ecosystem)` clause of the repo deed) - Project ecosystem position, relationships, explicit boundaries
+- `META.a2ml` (removed; `(meta)` clause of the repo deed) - Architecture decisions (ADRs), development practices, design rationale
+- `NEUROSYM.a2ml` (removed; `(neurosym)` clause of the repo deed) - Symbolic semantics, composition algebra
+- `PLAYBOOK.a2ml` (removed; `(playbook)` clause of the repo deed) - Executable plans, operational runbooks
+- `STATE.a2ml` (removed; `(status)`/`(maturity)` clauses and docs/status/ROADMAP.adoc) - Project state, phase, milestones, session history
 
 ## Standards Compliance
 

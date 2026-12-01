@@ -13,10 +13,11 @@
 ; ecosystem + meta (meta-ecosystem-to-repo-deed), agentic/neurosym/playbook
 ; (agentic-neurosym-playbook-to-repo-deed), manifest (ai-manifest-decision,
 ; option A as the worked model rsr-template-repo_chora.deed carries it),
-; anchor and bot-directives (as the worked model carries them), rsr-profile.
+; anchor, bot-directives and policies (as the worked model carries them),
+; rsr-profile.
 ; NOT carried, because no mapping spec lists them and the worked model's
 ; versions are template canon: ply (the per-directory manifests), ensaid,
-; integrations, policies, egress. STATE's journal is docs/status/ROADMAP.adoc
+; integrations, egress. STATE's journal is docs/status/ROADMAP.adoc
 ; (state-v1-decision, option B); its phase and maturity are below.
 ; scripts/deed-field.sh reads any field.
 (repo-deed
@@ -297,6 +298,212 @@
       (metadata
         :version "1.0.0"
         :last-updated "2026-07-27")))
+  ; Maintenance and development policies, machine-readable canonical, from the
+  ; retired .machine_readable/policies/{MAINTENANCE-AXES,MAINTENANCE-CHECKLIST,
+  ; SOFTWARE-DEVELOPMENT-APPROACH}.a2ml in the shape rsr-template-repo's deed
+  ; carries them. Human companions: docs/governance/. Where the A2ML named a path
+  ; that does not exist here (docs/maintenance/MAINTENANCE-CHECKLIST.md,
+  ; docs/practice/SOFTWARE-DEVELOPMENT-APPROACH.adoc, bot_directives/README.scm,
+  ; the A2ML policy and descriptile files) the entry names the real companion
+  ; (docs/governance/*.adoc, this deed's clauses, bot_directives/README.adoc).
+  ; The A2ML files themselves stay in the tree until their other readers move.
+  (policies
+    (maintenance-axes
+      (metadata
+        :version "1.0.0"
+        :last-updated "2026-07-27"
+        :scope "repo")
+      (discovery
+        :human-entrypoints (
+          "README.adoc"
+          "docs/governance/MAINTENANCE-CHECKLIST.adoc"
+          "docs/governance/SOFTWARE-DEVELOPMENT-APPROACH.adoc"
+          )
+        :machine-entrypoints (
+          "*_chora.deed (policies (maintenance-axes))"
+          "*_chora.deed (policies (maintenance-checklist))"
+          "*_chora.deed (policies (software-development-approach))"
+          "*_chora.deed (meta)"
+          ".machine_readable/ai/README.adoc"
+          ".machine_readable/bot_directives/README.adoc"
+          )
+        :bots ("hypatia" "gitbot-fleet" "repo visitors"))
+      (axes
+        :axis-1 "must > intend > like"
+        :axis-2 "corrective > adaptive > perfective"
+        :axis-3 "systems > compliance > effects"
+        :execution-order "axis-1 > axis-2 > axis-3")
+      (axis-1-scoping
+        :required #t
+        :sources "README, roadmap, status docs, maintenance checklist, CI/security docs"
+        :markers "TODO/FIXME/XXX/HACK/STUB/PARTIAL"
+        :idris-unsound-markers "believe_me/assert_total"
+        :output "scoped work assembly in must/intend/like buckets")
+      (axis-2-maintenance
+        :corrective-first #t
+        :adaptive-second #t
+        :adaptive-focus "scope changes, stale references, obsolete work culling"
+        :perfective-third #t
+        :perfective-source "honest state from axis-1 after corrective/adaptive updates")
+      (axis-3-audit
+        :systems-check #t
+        :compliance-check #t
+        :effects-check #t
+        :compliance-focus "seams/compromises/exception register and anti-drift"
+        :compliance-tooling "panic-attack"
+        :effects-tooling "ecological checking with sustainabot guidance"
+        :effects-evidence "benchmark evidence and maintainer dialogue/status review"))
+    (maintenance-checklist
+      (metadata
+        :version "1.1.0"
+        :last-updated "2026-02-24"
+        :scope "cross-repo"
+        :source-human "docs/governance/MAINTENANCE-CHECKLIST.adoc"
+        :companion-human "docs/governance/SOFTWARE-DEVELOPMENT-APPROACH.adoc"
+        :companion-machine "*_chora.deed (policies (software-development-approach))")
+      (policy
+        :single-source #t
+        :notes "Use this clause as canonical machine policy and keep the AsciiDoc synchronized.")
+      (maintenance-axes
+        :scoping-first #t
+        :execution-order ("scoping" "axis-1" "axis-2" "axis-3")
+        :axis-1 "must > intend > like"
+        :axis-2 "corrective > adaptive > perfective"
+        :axis-3 "systems > compliance > effects")
+      (scoping
+        :inputs_required (
+          "README"
+          "roadmap"
+          "status-docs"
+          "maintenance-checklist"
+          "ci-and-security-docs"
+          )
+        :marker_scan_required ("TODO" "FIXME" "XXX" "HACK" "STUB" "PARTIAL")
+        :idris_unsound_scan_required ("believe_me" "assert_total")
+        :scope_assembly_buckets ("must" "intend" "like"))
+      (axis-2-maintenance-rules
+        :corrective-first #t
+        :adaptive-second #t
+        :adaptive_examples (
+          "scope-change reconciliation"
+          "stale-reference removal"
+          "obsolete-work culling"
+          )
+        :perfective-third #t
+        :perfective_source "axis-1 honest state after corrective/adaptive updates")
+      (axis-3-audit-rules
+        :systems-check #t
+        :documentation-honesty-check #t
+        :safety-security-accounted-check #t
+        :effects-review-check #t
+        :benchmark-evidence-required #t
+        :maintainer-dialogue-review-required #t
+        :compliance-seams-check #t
+        :exception-register-required #t
+        :exception-bounded-scope-required #t
+        :policy-drift-contamination-check #t
+        :example-drift-risk "single TypeScript exception causing broad ReScript->TypeScript migration"
+        :compliance-tooling "panic-attack"
+        :effects-tooling "ecological checking with sustainabot guidance")
+      (generic-cleanup-finish-off
+        :root-cleanup-required #t
+        :stale-work-cull-required #t
+        :docs-parity-required #t
+        :machine-human-sync-required #t
+        :compliance-finish-off-required #t
+        :effects-finish-off-required #t
+        :release-prep-summary-required #t
+        :next-actions-required ("corrective" "adaptive" "perfective"))
+      (must
+        :root_control_files (
+          ".gitignore"
+          ".gitattributes"
+          ".editorconfig"
+          ".tool-versions"
+          "Containerfile"
+          "Justfile"
+          )
+        :root_hosting_files ("CNAME" ".nojekyll")
+        :ownership_files ("MAINTAINER" ".github/CODEOWNERS")
+        :machine_readable_required (
+          "*_chora.deed (anchor)"
+          ".machine_readable/contractiles/"
+          ".machine_readable/ai/"
+          ".machine_readable/bot_directives/"
+          )
+        :contractiles_required ("Mustfile" "Trustfile" "Intentfile")
+        :security_required ("www/.well-known/security.txt" "ci-security-scan")
+        :quality_gate_required (
+          "format"
+          "lint"
+          "unit-tests"
+          "integration-tests"
+          "p2p-tests"
+          "e2e-tests"
+          "bench-smoke"
+          "docs-check"
+          "security-scan"
+          )
+        :abi_ffi_policy ("ABI Idris2 in src/interface/abi/*.idr" "FFI Zig in ffi/**/*.zig"))
+      (should
+        :docs_primary_format "adoc"
+        :docs_structure (
+          "docs/theory"
+          "docs/practice"
+          "docs/whitepapers/academic"
+          "docs/whitepapers/industry"
+          "docs/proofs"
+          "docs/reports"
+          )
+        :root_minimization #t
+        :well_known_metadata #t
+        :roadmap_honesty_with_dates #t
+        :ci_doc_format_policy #t)
+      (could
+        :generate_human_from_machine #t
+        :mode_aware_bots ("corrective" "adaptive" "perfective" "audit")
+        :topology_dashboard #t
+        :exception_registry #t))
+    (software-development-approach
+      (metadata
+        :version "1.0.0"
+        :last-updated "2026-02-24"
+        :scope "cross-repo"
+        :source-human "docs/governance/SOFTWARE-DEVELOPMENT-APPROACH.adoc")
+      (execution
+        :order ("axis-1" "axis-2" "axis-3"))
+      (axis-1
+        :name "scope"
+        :priority "must > intend > like"
+        :inputs ("README" "roadmap" "status-docs" "ci-and-security-docs")
+        :marker-scan ("TODO" "FIXME" "XXX" "HACK" "STUB" "PARTIAL")
+        :idris-unsound-scan ("believe_me" "assert_total")
+        :output "scoped-work-assembly")
+      (axis-2
+        :name "maintenance"
+        :priority "corrective > adaptive > perfective"
+        :corrective "defect/regression/safety/security fixes"
+        :adaptive "scope reconciliation, stale-reference removal, obsolete-work culling"
+        :perfective "quality improvements derived from axis-1 honest state")
+      (axis-3
+        :name "audit"
+        :priority "systems > compliance > effects"
+        :systems "required systems present and operating"
+        :compliance "exceptions explicit, bounded, and drift-resistant"
+        :effects "benchmark/operational impact evidence captured and reviewed"
+        :compliance-tooling "panic-attack"
+        :effects-tooling "ecological checking with sustainabot guidance")
+      (cleanup-finish-off
+        :root-cleanup #t
+        :stale-work-cull #t
+        :docs-sync-human-machine #t
+        :compliance-audit #t
+        :effects-audit #t
+        :release-summary ("must" "should" "could")
+        :next-actions ("corrective" "adaptive" "perfective"))
+      (collaboration
+        :maintainer-dialogue-required #t
+        :dialogue-topics ("what changed" "why" "remaining risks"))))
   ; Capabilities this repository actually carries, declared directly so the
   ; canon gates score it against modules it has (TEMPLATE-APPLICABILITY-POLICY).
   (rsr-profile

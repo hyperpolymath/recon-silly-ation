@@ -128,7 +128,7 @@ This repository adheres to hyperpolymath estate-wide policies:
 
 | **Contractiles** | Mustfile, Trustfile, Intendfile, Adjustfile in root
 
-| **Machine Readable** | recon-silly-ation_chora.deed; legacy META.a2ml in .machine_readable/descriptiles/
+| **Machine Readable** | recon-silly-ation_chora.deed (the `(meta)` clause)
 
 | **CI/CD** | GitHub Actions workflows in .github/workflows/
 

@@ -113,9 +113,13 @@ bold "Aspect 3: ABI/FFI contract"
 
 ABI_DIR="src/interface/Abi"; FFI_SRC="src/interface/ffi/src"; FFI_BUILD="src/interface/ffi/build.zig"
 if [ -d "$ABI_DIR" ] && [ -d "$FFI_SRC" ]; then
-    # Every C symbol the Idris2 ABI binds: %foreign "C:<name>,<lib>"
+    # Every C symbol the Idris2 ABI binds: %foreign "C:<name>,<lib>[,<header>]"
     ABI_SYMS=$(grep -ho '%foreign "C:[A-Za-z0-9_]*,' "$ABI_DIR"/*.idr 2>/dev/null | sed -e 's/.*C://' -e 's/,$//' | sort -u)
-    ABI_LIBS=$(grep -ho '%foreign "C:[A-Za-z0-9_]*,[A-Za-z0-9_]*"' "$ABI_DIR"/*.idr 2>/dev/null | sed -e 's/.*,//' -e 's/"$//' | sort -u)
+    ABI_LIBS=$(grep -ho '%foreign "C:[A-Za-z0-9_]*,[A-Za-z0-9_]*[,"]' "$ABI_DIR"/*.idr 2>/dev/null | sed -e 's/^%foreign "C:[A-Za-z0-9_]*,//' -e 's/[,"]$//' | sort -u)
+    # RefC includes the header each binding names; one that names none, or
+    # another file, cannot compile against the seam (ledger R-9h).
+    ABI_FOREIGN_N=$(grep -c '^%foreign "C:' "$ABI_DIR"/*.idr 2>/dev/null | awk -F: '{ s += $NF } END { print s + 0 }')
+    ABI_HDR_N=$(grep -c '^%foreign "C:[A-Za-z0-9_]*,[A-Za-z0-9_]*,recon_silly_ation\.h"' "$ABI_DIR"/*.idr 2>/dev/null | awk -F: '{ s += $NF } END { print s + 0 }')
     # Every symbol the Zig FFI exports, and the library name build.zig gives it.
     FFI_SYMS=$(grep -ho 'export fn [A-Za-z0-9_]*' "$FFI_SRC"/*.zig 2>/dev/null | awk '{print $3}' | sort -u)
     FFI_LIB="lib$(grep -o '\.name = "[A-Za-z0-9_]*"' "$FFI_BUILD" 2>/dev/null | head -1 | sed -e 's/.*"\(.*\)"/\1/')"
@@ -138,7 +142,18 @@ if [ -d "$ABI_DIR" ] && [ -d "$FFI_SRC" ]; then
     fi
 
     UNDECLARED=$(comm -13 <(printf '%s\n' "$ABI_SYMS") <(printf '%s\n' "$FFI_SYMS") | grep . || true)
-    [ -n "$UNDECLARED" ] && warn "FFI exports not bound by the ABI (ledger R-9f, open: bind them or stop exporting them): $(printf '%s' "$UNDECLARED" | tr '\n' ' ')"
+    if [ -n "$UNDECLARED" ]; then
+        fail "FFI exports not bound by the ABI (ledger R-9f: the seam must be a bijection; bind them or stop exporting them):"
+        printf '%s\n' "$UNDECLARED" | sed 's/^/    /'
+    else
+        pass "Every FFI export is bound by the ABI (the seam is a bijection by name)"
+    fi
+
+    if [ "$ABI_FOREIGN_N" -ne "$ABI_HDR_N" ]; then
+        fail "$((ABI_FOREIGN_N - ABI_HDR_N)) of $ABI_FOREIGN_N %foreign bindings do not name recon_silly_ation.h (RefC needs it)"
+    else
+        pass "Every %foreign binding ($ABI_FOREIGN_N) names the C header"
+    fi
 
     # The Result code table, value by value: the Zig `enum(c_int)` members
     # (snake_case, `@"error"` quoted) against Idris2 `resultCode` clauses

@@ -13,12 +13,13 @@ The obligations themselves are defined in
 
 == Census
 
-3 rows `proven`, 2 `tested-only`, 4 `argued`, 16 `open`: 25 rows in all.
+9 rows `proven`, 7 `tested-only`, 2 `argued`, 7 `open`: 25 rows in all.
 Of those, 18 are this repository's own obligations (R-1 to R-10, R-9 split
 into R-9a to R-9h) and 7 are the template's mandatory obligations (ABI-1 to
 ABI-5, TP-1, TP-2, from `docs/status/PROOF-NEEDS.adoc`) as they apply to
-this repository's own seam. Theory obligations: 3, all `ungraded` (no Agda
-source yet). This is a count of rows, not a measure of confidence
+this repository's own seam. Theory obligations: 3; R-1 and R-2 are `PWG-3` (their
+Agda source checks under §2.1; no Rocq or Lean leg yet) and R-3 is `ungraded`.
+This is a count of rows, not a measure of confidence
 (README-EXPLAINME §5, PROOF-POLICY §8.4).
 
 [[ledger]]
@@ -54,112 +55,112 @@ source yet). This is a count of rows, not a measure of confidence
 |`tested-only`
 |`tests/aspect_tests.sh` Aspect 3, every run
 |`tests/aspect_tests.sh` (symbols, library name)
-|Source text only: a declaration left inside a comment would satisfy it, and it says nothing about what the built library exports (R-9g). Names only; signatures are R-9e.
+|Source text only: a declaration left inside a comment would satisfy it. R-9g checks the built library.
 
 |R-9e
-|Each binding's C types match the Zig signature: `c_int` read as `Bits32` (same width; every code is non-negative), `u32` as `Bits32`, pointers as `Bits64`.
-|`argued`
-|-
-|`src/interface/Abi/Foreign.idr` (doc comments), reviewed 2026-11-09
-|Read by hand. `Bits64` for a pointer holds on 64-bit targets only; WASM32 is not covered.
+|Each binding's C types match the Zig signature and the C header: `c_int` read as `Bits32` (same width; every code is non-negative), `u32` as `Bits32`, `i64` as `Bits64` (same width, two's complement), pointers as `AnyPtr` or `Ptr String`, strings in as NUL-terminated UTF-8 with an explicit byte length.
+|`tested-only`
+|`tests/seam_call.sh`: the RefC build compiles every binding's generated call against `recon_silly_ation.h` (gcc, `-Werror` except `discarded-qualifiers`), and both backends run 10 checks through the seam (2026-12-01)
+|`src/interface/Abi/Foreign.idr`, `src/interface/ffi/include/recon_silly_ation.h`
+|A C compiler checks argument and return types against the header; the header against the Zig signatures is read by hand, and the Zig integration tests compile the header against the library. Pointers are `AnyPtr` since 2026-12-01, so the width is the target's (WASM32 no longer excluded by the types; not run there). `Int64` is not a RefC FFI type in Idris2 0.7.0, hence `Bits64` for the PR number.
 
 |R-9f
 |Reverse direction: every function the Zig FFI exports is bound by the Idris2 ABI, so the seam is a bijection rather than an injection.
-|`open`
-|-
-|`src/interface/ffi/src/main.zig`
-|Fails today: `get_string`, `free_string`, `process_array`, `build_info` and `register_callback` are exported and not bound. Aspect 3 only warns about them. Either bind them or stop exporting them.
+|`tested-only`
+|`tests/aspect_tests.sh` Aspect 3 (source names, fails since 2026-12-01 rather than warning) and `scripts/check-seam-symbols.sh` (built libraries), every run of `seam-check.yml`
+|`src/interface/ffi/src/main.zig`, `src/interface/Abi/Foreign.idr`
+|Closed 2026-12-01 by binding the real functions (`reconcile`, `free_string`, `build_info`, `last_error`, `version`) and no longer exporting the template stubs `get_string`, `process_array` and `register_callback`, which did nothing. Names only; types are R-9e.
 
 |R-9g
-|The library `build.zig` actually builds exports every bound symbol.
-|`open`
-|-
-|`src/interface/ffi/build.zig`
-|Needs a check on the built artefact (its dynamic symbol table), not the source text R-9d reads.
+|The library `build.zig` actually builds exports every bound symbol, and nothing else.
+|`tested-only`
+|`scripts/check-seam-symbols.sh`: four lists the same set (Idris2 bindings, header declarations, `nm -D` of the shared library, `nm` of the static library); 9 functions (2026-12-01). Watched to fail on a misspelt header declaration.
+|`src/interface/ffi/build.zig`, `scripts/check-seam-symbols.sh`
+|The built artefacts, for the native target of the run. Other targets are not built.
 
 |R-9h
 |A program built with Idris2's RefC backend calls through the seam.
-|`open`
-|-
-|`src/interface/Abi/Foreign.idr`
-|RefC code generation succeeds with the `Bits32` return (2026-11-09; `Int32` made it fail), but the C compile fails: no C header declares the symbols. Idris2 does not generate one, and the repository ships none.
+|`tested-only`
+|`tests/seam_call.sh`: `tests/seam/SeamCall.idr` built with the Chez backend (shared library) and with RefC (header, static library), each running 10 checks, including the error paths and the copy of returned JSON before it is freed (2026-12-01)
+|`tests/seam/SeamCall.idr`, `tests/seam_call.sh`
+|One program and its inputs, not every call sequence. RefC needs `-Wno-error=discarded-qualifiers` because it stores pointer results in `void *`; the header's `const` stays the contract.
 
 |R-1
-|Propagation is monotone: domains only shrink.
-|`open`
-|-
-|ultraplan §6
-|Theory (Agda, rechecked in Rocq and Lean). `ungraded`.
+|Propagation is monotone: domains only shrink. Stated for any narrowing step that keeps the observations a predicate keeps (the predicate may read the whole current domain): `propagate xs ⊑ xs`, an order-preserving sub-list.
+|`proven`
+|Agda 2.7.0.1 with agda-stdlib 2.3 (Guix, pinned revision `ebdc236c`, `build/proofs/`), `agda --safe --without-K --cubical-compatible -W error`; `scripts/check-proofs.sh agda`
+|`verification/proofs/agda/Propagation.agda:R-1`
+|Theory, about the operator. That the Zig implementation's narrowing has this shape is `tested-only` (ADR 0003). Import cone in the theory table below.
 
 |R-2
-|Propagation terminates and is idempotent.
-|`open`
-|-
-|ultraplan §6
-|Theory. `ungraded`.
+|Propagation terminates and is idempotent: it ends at a fixpoint (`step (propagate xs) ≡ propagate xs`) and `propagate (propagate xs) ≡ propagate xs`.
+|`proven`
+|As R-1; terminates by structural recursion (fuel `length xs + 1`, shown always enough: a step that removes something shortens the list), no `TERMINATING` pragma
+|`verification/proofs/agda/Propagation.agda:R-2-fixpoint`, `R-2-idempotent`
+|As R-1.
 
 |R-3
 |Determinism: the same surfaces and authorities give the same findings, in any extraction order.
 |`open`
 |-
 |ultraplan §6
-|Theory. `ungraded`.
+|Theory. `classify` reads observations in list order (`findFrom` takes the authority's first); order independence is not yet stated.
 
 |R-4
-|Confinement: a proposal for slot `x` touches only surfaces in `x`'s connected component.
-|`open`
-|-
-|ultraplan §6
-|Engineering, Idris2. No IR yet.
+|Confinement: a proposal for a slot edits only that slot's own observations.
+|`proven`
+|Idris2 0.7.0, `%default total`; `scripts/check-proofs.sh idris2` (no `Error:`, REPL `:m` = `No holes`). By construction: `Proposal s` has the erased field `confined : All (\e => Elem e s.domain) edits`, and `classify` typechecks. Watched to fail: a proposal with an edit from outside the slot is rejected (2026-12-01)
+|`src/core/Recon/Core.idr:Proposal`, `classify`
+|The reference only (ADR 0003). Stated per slot; the multi-slot form (a proposal stays in its constraint component) waits for the constraint graph.
 
 |R-5
 |Attribution locality: no path from a per-file credit slot to a repo-wide authorship slot, and every credit merge carries its provenance `tau` (`Fused(tau)`; a merge without it does not validate).
 |`open`
 |-
 |ultraplan §6
-|Engineering, Idris2. No IR yet.
+|Engineering, Idris2. Needs the constraint graph, which the reference does not model yet.
 
 |R-6a
 |Stale-input refusal, IR side: a proposal carries the `sha256` of every surface it read.
-|`open`
-|-
-|ultraplan §6
-|Engineering, Idris2. No IR yet.
+|`proven`
+|As R-4: the erased field `readsAll : All (\o => Elem (readOf o) reads) s.domain`, discharged in `classify` by `allElemMap`
+|`src/core/Recon/Core.idr:Proposal`, `allElemMap`
+|The reference only. That the hashes are sha256 of the bytes read is the extractor's job, not modelled.
 
 |R-6b
-|Stale-input refusal, apply side: application is `Refuse` on any hash mismatch.
-|`open`
-|-
-|ultraplan §6
-|Rust, Creusot with Pearlite contracts and Verus (PROOF-POLICY §1.2). No Rust code yet; neither verifier is applicable until it exists.
+|Stale-input refusal, apply side: application is refused on any hash mismatch.
+|`proven`
+|As R-4: `apply` returns patches only together with `All (Fresh current) p.reads`, decided by `checkFresh`; `tests/core_check.sh` exercises a changed and a vanished surface
+|`src/core/Recon/Core.idr:apply`, `checkFresh`
+|The reference only. The Zig apply path does not exist yet; when it does, it is `tested-only` against this (ADR 0003 moved R-6b from Rust to Zig).
 
 |R-7
-|D152 boundary: a proposal exists only along an authority edge.
-|`open`
-|-
-|ultraplan §6; ADR 0002
-|Engineering, Idris2. No IR yet.
+|D152 boundary: a proposal exists only along the slot's declared authority edge, and its patches write the authority's literal value.
+|`proven`
+|As R-4: the erased field `isAuth : s.authority = Just auth.surface` (watched to fail: a proposal naming another surface as authority is rejected, `Mismatch between: "README.adoc" and "deed"`, 2026-12-01), and `patchesWriteAuthority`
+|`src/core/Recon/Core.idr:Proposal`, `patchesWriteAuthority`
+|The reference only. That the authority comes from the deed's `(anchor)` clause is the caller's job: `Slot.authority` is input.
 
 |R-8
-|Finding wire type: evidence class is a function of tier, and the type round-trips through I-JSON/JCS.
+|Finding wire type: evidence class is a function of tier and cannot be set by a rule; the type round-trips through I-JSON/JCS.
 |`open`
-|-
-|ultraplan §6
-|Engineering, Idris2. No IR yet.
+|First half proven: Idris2 as R-4; `Finding`'s constructor is private (watched to fail: `Name Recon.Finding.MkFinding is private`), `evidenceIsDerived`, `suggestedCannotGate`
+|`src/core/Recon/Finding.idr`
+|The I-JSON/JCS round trip is not stated yet, so the row as a whole stays `open`.
 
 |R-10
-|Bounded model of the apply path with a planted stale input.
+|Bounded check of the apply path with a planted stale input.
 |`open`
 |-
-|ultraplan §6
-|Kani, PROOF-POLICY §4.1; will be `tested-only` with its bounds. No Rust code yet.
+|ultraplan §6; ADR 0003
+|Moved from Kani on Rust to the Zig apply path (ADR 0003); `tested-only` with its bounds once that path exists.
 
 |ABI-1
 |Non-null pointers: a `Handle` can never hold a null pointer.
 |`proven`
-|As R-9a; watched to fail: `MkHandle 0 Oh` is rejected (`Mismatch between: True and False`), `MkHandle 1 Oh` accepted (2026-11-09)
-|`src/interface/Abi/Types.idr:Handle` (erased field `So (ptr /= 0)`), `createHandle`
-|Idris2 side only. It does not say the pointer is live, aligned or owned, and nothing establishes those: Zig's `?*Handle` does not, and a caller can keep a `Handle` after `free`. Callers must ensure them.
+|As R-9a; watched to fail: `MkHandle prim__getNullAnyPtr Oh` is rejected (`Can't solve constraint between: True and intToBool (prim__eq_Int (prim__nullAnyPtr prim__getNullAnyPtr) 0)`), and so is every handle not built by `createHandle` (2026-12-01; before, a `Bits64` handle accepted `MkHandle 1 Oh`)
+|`src/interface/Abi/Types.idr:Handle` (erased field `So (prim__nullAnyPtr ptr == 0)`), `createHandle`
+|`ASSUMED`: the runtime's null test `prim__nullAnyPtr` (Idris2 support library, `idris2_isNull`) is correct. Idris2 side only: it does not say the pointer is live, aligned or owned, and nothing establishes those: Zig's `?*Handle` does not, and a caller can keep a `Handle` after `free`. Callers must ensure them.
 
 |ABI-2
 |Memory layout of every struct that crosses the seam (`HasSize`, `HasAlignment`).
@@ -173,12 +174,12 @@ source yet). This is a count of rows, not a measure of confidence
 |`open`
 |-
 |`src/interface/Abi/Types.idr` (`CType`)
-|Only 64-bit is assumed (R-9e). The template's `Platform.idr` is quarantined.
+|The seam's types no longer assume 64-bit (R-9e), but only the native x86_64 target is built and run. The template's `Platform.idr` is quarantined.
 
 |ABI-4
 |FFI return types match the C side.
-|`argued`
-|-
+|`tested-only`
+|As R-9e
 |R-9e
 |The same obligation as R-9e, listed under the template's ID.
 
@@ -210,17 +211,25 @@ source yet). This is a count of rows, not a measure of confidence
 |===
 |ID |`pwg` |`foundation_diverse` |Agda |Rocq leg / Lean leg
 
-|R-1 |`ungraded` |false |`open` |`open` / `open`
-|R-2 |`ungraded` |false |`open` |`open` / `open`
+|R-1 |`PWG-3` |false |`proven` (receipt 2026-12-01) |`open` / `open`
+|R-2 |`PWG-3` |false |`proven` (receipt 2026-12-01) |`open` / `open`
 |R-3 |`ungraded` |false |`open` |`open` / `open`
 |===
 
-When an Agda source lands, it is checked with
+Agda sources are checked with
 `agda --safe --without-K --cubical-compatible` (PROOF-POLICY §2.1; the
-invocation `scripts/check-proofs.sh agda` uses), its import cone recorded
-(§1.1), and each recheck leg's route (`transported`, `re-proved`) and §2.2
-correspondence state added here. Grades are derived from receipts, never
-written by hand.
+invocation `scripts/check-proofs.sh agda` uses), and each recheck leg's route
+(`transported`, `re-proved`) and §2.2 correspondence state is added here when
+it exists. Grades are derived from receipts, never written by hand: R-1 and
+R-2 are `PWG-3` because the receipt of 2026-12-01 below shows
+`Propagation.agda` checking under §2.1, and they reach `PWG-2i` only when a
+Rocq or Lean leg is kernel-checked and `RECONCILED`.
+
+*Import cone* of `Propagation.agda` (§1.1): agda-stdlib 2.3 from the pinned
+Guix revision (`ebdc236c`), modules `Data.Bool`, `Data.Empty`, `Data.List`,
+`Data.Nat`, `Data.Nat.Properties`, `Data.Product`, `Data.Sum`, `Data.Unit`,
+`Relation.Binary.PropositionalEquality`; compiled under `--safe`, so 0
+postulates in the cone; checked, not assumed.
 
 == Receipts
 
@@ -257,10 +266,34 @@ A planted `postulate` fails under `--safe`.
 |2026-11-09, Lean
 |Not run: the Lean installer was refused in the session. The template
 file stays unverified here.
+
+|2026-11-17, all four provers in CI
+|`proof-check.yml` (#82): idris2, agda, coq and lean4 from the Guix
+manifest at the pinned revision (`build/proofs/`), every push to `main`
+that touches proofs. Lean 4.29.0 checks the synced `ApiTypes.lean`.
+
+|2026-12-01, the seam (R-9e to R-9h, ABI-1, ABI-4)
+|Zig 0.16.0: `zig build test` 17 of 17 (11 unit, 6 integration through the
+C header). `scripts/check-seam-symbols.sh`: 9 functions in all four lists;
+watched to fail on a misspelt header declaration. `tests/seam_call.sh`
+in the Guix shell (`PROOF_PROVERS="idris2 seam"`, Idris2 0.7.0, Guix gcc):
+Chez and RefC both 10 of 10. `scripts/check-proofs.sh idris2`: the three
+`src/interface/Abi` modules PASS after `Handle` became an `AnyPtr`. CI:
+`seam-check.yml`.
+
+|2026-12-01, the core reference (R-1, R-2, R-4, R-6a, R-6b, R-7, R-8 first half)
+|Idris2 0.7.0 (Guix): `scripts/check-proofs.sh idris2` PASS for
+`src/core/Recon/{Core,Finding}.idr` (no holes), and `tests/core_check.sh`
+13 of 13. Watched to fail: a proposal naming the wrong authority, a proposal
+with an edit from outside its slot, a finding built with a chosen evidence
+class. Agda 2.7.0.1, agda-stdlib 2.3 (Guix): `Propagation.agda` checks under
+`--safe --without-K --cubical-compatible -W error` with no warnings; a
+planted `postulate` is refused. No `believe_me`, `assert_total`, `postulate`
+or `TERMINATING`.
 |===
 
-None of these runs in CI yet. Until one does, a receipt holds for the commit
-it names and must be rerun after any change to the files it covers.
+`proof-check.yml` and `seam-check.yml` rerun these on every change to the
+files they cover; a receipt above holds for the commit it names.
 
 == Template placeholders
 
@@ -282,7 +315,7 @@ above. Their gate state:
 |`verification/proofs/idris2/ABI/Compliance.idr` |quarantine |imports the two above
 |`verification/proofs/agda/Properties.agda` |gated, PASS |canonical Agda invocation
 |`verification/proofs/coq/TypeSafety.v` |gated, PASS |
-|`verification/proofs/lean4/ApiTypes.lean` |gated, not run |an API statement; PROOF-POLICY §1 puts those in Idris2
+|`verification/proofs/lean4/ApiTypes.lean` |gated, PASS |synced from the template 2026-11-17; an API statement; PROOF-POLICY §1 puts those in Idris2
 |`verification/proofs/tlaplus/StateMachine.tla` |not gated |a model check would be `tested-only`
 |===
 
