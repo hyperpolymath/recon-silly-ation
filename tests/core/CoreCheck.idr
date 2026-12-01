@@ -8,6 +8,8 @@ module CoreCheck
 
 import Recon.Core
 import Recon.Finding
+import Recon.Graph
+import Data.Either
 import Data.List
 import Data.String
 import Decidable.Equality
@@ -95,7 +97,24 @@ main = do
   c12 <- check "ground finding is DATAFLOW and can gate" (findingEvidence f == DATAFLOW && canGate f)
   c13 <- check "suggested finding cannot gate" (not (canGate (mkFinding "style" Suggested "maybe")))
 
-  if all id [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13]
+  -- 9. R-5 (a): constraints may not cross the per-file credit zone.
+  let credA = MkNode "credit:README.adoc" (MkCls Credit PerFile)
+  let credB = MkNode "credit:EXPLAINME.adoc" (MkCls Credit PerFile)
+  let auth  = MkNode "authorship" (MkCls Authorship RepoWide)
+  let name  = MkNode "name" (MkCls Identity RepoWide)
+  c14 <- check "credit to credit is admitted" (isRight (mkEdge credA credB (AgreeModulo "nfc")))
+  c15 <- check "credit to authorship is refused" (not (isRight (mkEdge credA auth Exists)))
+  c16 <- check "authorship to credit is refused too (undirected)" (not (isRight (mkEdge auth credA Exists)))
+  c17 <- check "edges outside the zone are admitted" (isRight (mkEdge name auth (AgreeModulo "casefold")))
+
+  -- 10. R-5 (b): a credit merge validates only with its provenance.
+  let src = Just (["git-log:README.adoc"], "same holder, same file")
+  c18 <- check "merge without tau is refused" (not (isRight (validateMerge (MkRawMerge credA [credB] Nothing))))
+  c19 <- check "merge with empty tau is refused" (not (isRight (validateMerge (MkRawMerge credA [credB] (Just ([], "x"))))))
+  c20 <- check "merge with tau validates" (isRight (validateMerge (MkRawMerge credA [credB] src)))
+  c21 <- check "merge into authorship is refused" (not (isRight (validateMerge (MkRawMerge auth [credB] src))))
+
+  if all id [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21]
     then putStrLn "CORE: PASS"
     else do putStrLn "CORE: FAIL"
             exitWith (ExitFailure 1)

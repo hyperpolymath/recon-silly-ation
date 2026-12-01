@@ -22,3 +22,4 @@ verification/proofs/idris2|ABI/Pointers.idr|quarantine| ABI.Pointers.SafePtr.(.n
 verification/proofs/idris2|ABI/Compliance.idr|quarantine| imports quarantined ABI.Layout and ABI.Platform; fails on their errors
 src/core|Recon/Core.idr|gated| own; reconciliation core reference (ADR 0003): R-4, R-6a, R-7 by construction (Proposal's fields), R-6b (apply needs freshness evidence), D152 (patchesWriteAuthority)
 src/core|Recon/Finding.idr|gated| own; R-8 first half: evidence class derived from tier, constructor private (evidenceIsDerived, suggestedCannotGate)
+src/core|Recon/Graph.idr|gated| own; constraint graph: R-5 (a) zoneClosed, outsideClosed, r5Locality, r5LocalityBack (GEdge carries the zone evidence; walks are undirected), R-5 (b) CreditMerge has only Fused tau, noTauNoMerge
