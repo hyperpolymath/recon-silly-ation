@@ -81,13 +81,12 @@ Caveat:
 == Proof Ledger
 
 Derived from `docs/status/PROOF-STATUS.adoc`, which is canonical and holds
-the receipts, the template placeholders and the theory grades. 9 rows
-`proven`, 7 `tested-only`, 2 `argued`, 7 `open`, of 25. The rows that are
+the receipts, the template placeholders and the theory grades. 10 rows
+`proven`, 7 `tested-only`, 2 `argued`, 6 `open`, of 25. The rows that are
 proven, tested or argued are listed below. The open ones, listed in
 PROOF-STATUS, are:
 
-* R-3 (determinism, independence of extraction order) and R-5 (attribution
-locality, which needs the constraint graph);
+* R-3 (determinism, independence of extraction order);
 * R-8 as a whole: its first half (evidence class derived from tier) is
 proven, the I-JSON/JCS round trip is not stated yet;
 * R-10 (a bounded check of the Zig apply path, which does not exist yet);
@@ -112,6 +111,12 @@ conformance corpus and is `tested-only` (ADR 0003).
 | As above
 | `verification/proofs/agda/Propagation.agda:R-2-fixpoint`, `R-2-idempotent`
 | As above
+
+| No path joins per-file credit to repo-wide authorship; credit merges carry `tau` (R-5)
+| proven
+| As R-4; watched to fail by `tests/core/reject/`
+| `src/core/Recon/Graph.idr:r5Locality`, `noTauNoMerge`
+| The reference only; slot classes are the extractor's job
 
 | A proposal edits only its slot's observations (R-4)
 | proven

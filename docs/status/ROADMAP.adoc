@@ -52,18 +52,21 @@ ruling 2026-12-01, amending D-1's Rust core).
 * [x] Reference core for one slot (`src/core/Recon/`): classification
       (agree, proposal along the authority edge, finding for review), apply
       with stale-input refusal, findings whose evidence class comes from
-      their tier. Behaviour: `tests/core_check.sh`, 13 cases (2026-12-01).
+      their tier. Behaviour: `tests/core_check.sh`, 21 cases and 4 planted
+      rejections (2026-12-01).
 * [ ] Zig implementation of the core beside reconcile v0, and the
       conformance corpus runner that checks it against the reference.
 * [ ] Surface extractors for README, deed/A2ML, CHANGELOG, GitHub metadata,
       ipkg/Zig exports, CI, links.
+* [x] Constraint graph types (`Graph.idr`): slot classes, edges with their
+      relation, undirected walks (2026-12-01). Propagation across it is next.
 * [ ] Constraint network and propagation to fixpoint; findings with evidence
       spans, input hashes, evidence class (pons-compatible), SARIF + I-JSON.
 * [ ] Planted positive and negative fixtures per inconsistency class; every
       rule ships with a falsifier corpus.
 * [ ] Self-dogfood: the tool reports this repository's own drift.
 
-=== M3 — Proofs (ledger: docs/status/PROOF-STATUS.adoc; 9 proven of 25 rows)
+=== M3 — Proofs (ledger: docs/status/PROOF-STATUS.adoc; 10 proven of 25 rows)
 * [x] R-9a to R-9c: the Result code table round-trips and is injective,
       checked by Idris2 0.7.0 through `check-proofs.sh` (2026-11-09); the Zig
       half is tested by Aspect 3's value comparison.
@@ -83,8 +86,18 @@ ruling 2026-12-01, amending D-1's Rust core).
       in Agda (`Propagation.agda`, `PWG-3`), and R-4, R-6a, R-6b and R-7 in
       Idris2 by construction (`src/core/Recon/Core.idr`); R-8's first half
       (`Finding.idr`).
-* [ ] Still open: R-3 (determinism), R-5 (attribution locality, needs the
-      constraint graph), R-8's I-JSON/JCS round trip, R-10 (bounded check of
+* [x] R-5, attribution locality, proven on the reference (2026-12-01):
+      `src/core/Recon/Graph.idr`. Constraints are `GEdge`s, which cannot
+      cross the per-file credit zone; no undirected walk joins per-file credit
+      to repo-wide authorship; a credit merge is `Fused tau` or nothing.
+      Watched to fail by `tests/core/reject/`.
+* [x] The proof gate catches escape hatches in the core (2026-12-01):
+      `check-proofs.sh` and `scan-dangerous.sh` ported from the template, so
+      each gated module, `src/core` included, is scanned for `believe_me`,
+      `assert_total` and the like, and Agda runs with `-W error` and refuses
+      an `OPTIONS` pragma that would weaken it. Watched to fail on a planted
+      `believe_me`.
+* [ ] Still open: R-3 (determinism), R-8's I-JSON/JCS round trip, R-10 (bounded check of
       the Zig apply path), and the Rocq and Lean legs of R-1 and R-2.
 
 === M4 — ForthWall (0%, deferred)

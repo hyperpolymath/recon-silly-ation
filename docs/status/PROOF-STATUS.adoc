@@ -13,7 +13,7 @@ The obligations themselves are defined in
 
 == Census
 
-9 rows `proven`, 7 `tested-only`, 2 `argued`, 7 `open`: 25 rows in all.
+10 rows `proven`, 7 `tested-only`, 2 `argued`, 6 `open`: 25 rows in all.
 Of those, 18 are this repository's own obligations (R-1 to R-10, R-9 split
 into R-9a to R-9h) and 7 are the template's mandatory obligations (ABI-1 to
 ABI-5, TP-1, TP-2, from `docs/status/PROOF-NEEDS.adoc`) as they apply to
@@ -111,14 +111,14 @@ This is a count of rows, not a measure of confidence
 |`proven`
 |Idris2 0.7.0, `%default total`; `scripts/check-proofs.sh idris2` (no `Error:`, REPL `:m` = `No holes`). By construction: `Proposal s` has the erased field `confined : All (\e => Elem e s.domain) edits`, and `classify` typechecks. Watched to fail: a proposal with an edit from outside the slot is rejected (2026-12-01)
 |`src/core/Recon/Core.idr:Proposal`, `classify`
-|The reference only (ADR 0003). Stated per slot; the multi-slot form (a proposal stays in its constraint component) waits for the constraint graph.
+|The reference only (ADR 0003). Stated per slot; the multi-slot form (a proposal stays in its constraint component) waits for propagation across the constraint graph, which `Graph.idr` defines but does not yet run.
 
 |R-5
 |Attribution locality: no path from a per-file credit slot to a repo-wide authorship slot, and every credit merge carries its provenance `tau` (`Fused(tau)`; a merge without it does not validate).
-|`open`
-|-
-|ultraplan §6
-|Engineering, Idris2. Needs the constraint graph, which the reference does not model yet.
+|`proven`
+|Idris2 0.7.0, `%default total`; `scripts/check-proofs.sh idris2` (no `Error:`, REPL `:m` = `No holes`, `scripts/scan-dangerous.sh` clean). (a) by construction and induction: a `GEdge` carries `So (admissible from.cls to.cls)`, admissible only when both ends are on the same side of the per-file credit zone; `zoneClosed` and `outsideClosed` show an undirected walk never leaves its side, so `r5Locality` and `r5LocalityBack` refute a walk between a per-file credit slot and a repo-wide authorship slot in either direction (arc consistency narrows both ends of a constraint, so direction cannot matter). (b) `CreditMerge` has the one constructor `Fused tau`, `Tau` needs a non-empty source list, every merged slot must be per-file credit, and `noTauNoMerge` shows a raw merge without `tau` never validates. Watched to fail: `tests/core/reject/` (an edge credit to authorship, the reverse edge, an empty `tau`, a merge pulling in an authorship slot) each rejected with one type error, beside a control that typechecks; `tests/core_check.sh` requires it (2026-12-01)
+|`src/core/Recon/Graph.idr:r5Locality`, `r5LocalityBack`, `zoneClosed`, `CreditMerge`, `noTauNoMerge`
+|The reference only (ADR 0003). It holds for every graph built from `GEdge`s (`mkEdge` refuses the rest); that a slot is classed `Credit`/`PerFile` correctly is the extractor's job and is not modelled, so a misclassified slot escapes it. The Zig side, when it exists, is `tested-only` against these cases.
 
 |R-6a
 |Stale-input refusal, IR side: a proposal carries the `sha256` of every surface it read.
@@ -290,6 +290,21 @@ class. Agda 2.7.0.1, agda-stdlib 2.3 (Guix): `Propagation.agda` checks under
 `--safe --without-K --cubical-compatible -W error` with no warnings; a
 planted `postulate` is refused. No `believe_me`, `assert_total`, `postulate`
 or `TERMINATING`.
+
+|2026-12-01, R-5 and the gate port
+|Gate scripts `check-proofs.sh` and `scan-dangerous.sh` ported from
+`rsr-template-repo` main (one corrupted comment repaired), so every gated
+module, `src/core` included, is scanned for escape hatches, Agda runs with
+`-W error` and refuses an `OPTIONS` pragma that sets a warning flag, and Lean
+fails on `sorry`. In the pinned Guix shell (`ebdc236c`): Idris2 0.7.0
+`check-proofs.sh idris2` PASS for all gated modules, `src/core/Recon/Graph.idr`
+included (no holes; REPL `:total` on `r5Locality`, `r5LocalityBack`,
+`zoneClosed`, `noTauNoMerge`); `tests/core_check.sh` 21 of 21 and the 4
+reject files each rejected with one type error beside a control that
+typechecks. Agda 2.7.0.1 (`Properties.agda`, `Propagation.agda`), Coq 8.18.0
+(`TypeSafety.v`) and Lean 4.29.0 (`ApiTypes.lean`) PASS under the ported gate.
+Watched to fail: a planted `believe_me` in `Graph.idr` (`DANGEROUS (used in
+code)`), and the reject files above.
 |===
 
 `proof-check.yml` and `seam-check.yml` rerun these on every change to the
