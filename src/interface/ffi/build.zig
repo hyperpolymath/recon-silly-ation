@@ -56,6 +56,18 @@ pub fn build(b: *std.Build) void {
     });
     b.installArtifact(cli);
 
+    // `observe` CLI: project upstream records into slot observations.
+    const observe_module = b.createModule(.{
+        .root_source_file = b.path("src/observe_cli.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    const observe_cli = b.addExecutable(.{
+        .name = "observe",
+        .root_module = observe_module,
+    });
+    b.installArtifact(observe_cli);
+
     // `zig build test` — runs the in-source unit tests in src/main.zig.
     const main_tests = b.addTest(.{
         .root_module = main_module,

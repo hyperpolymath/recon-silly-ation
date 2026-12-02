@@ -56,8 +56,17 @@ ruling 2026-12-01, amending D-1's Rust core).
       rejections (2026-12-01).
 * [ ] Zig implementation of the core beside reconcile v0, and the
       conformance corpus runner that checks it against the reference.
-* [ ] Surface extractors for README, deed/A2ML, CHANGELOG, GitHub metadata,
-      ipkg/Zig exports, CI, links.
+* [x] Observe stage v0 (2026-12-01, ADR 0004): `observe` projects
+      docudactyl's docs-ingest bundle, the deed's facts (`deed-field.sh`) and
+      the per-file git authors through the slot table
+      `src/definitions/slots.json` into `observations/v0`; no prose or deed
+      parsing here. Slots so far: the canonical name (deed, README title,
+      forge name) and per-file credit. `tests/observe_e2e.sh` on this
+      repository; CI `observe-check.yml`.
+* [ ] More slots: CHANGELOG, GitHub metadata, ipkg/Zig exports, CI, links;
+      per-file credit lines once docudactyl carries them (docudactyl#99).
+      The table as a K9 Kennel contract once Nickel is pinned (ADR 0004).
+* [ ] One Zig toolchain across the pipeline (docudactyl#100).
 * [x] Constraint graph types (`Graph.idr`): slot classes, edges with their
       relation, undirected walks (2026-12-01). Propagation across it is next.
 * [ ] Constraint network and propagation to fixpoint; findings with evidence

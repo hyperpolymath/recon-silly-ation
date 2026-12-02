@@ -176,6 +176,7 @@ export fn recon_silly_ation_reconcile(
 
 test {
     _ = reconcile;
+    _ = @import("observe.zig");
 }
 
 test "reconcile export round trip" {

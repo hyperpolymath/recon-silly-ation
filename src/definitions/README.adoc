@@ -1,3 +1,11 @@
 // SPDX-License-Identifier: CC-BY-SA-4.0
 // Copyright (c) Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
 = Definitions Unit
+
+`slots.json` is the slot table (`slot-table/v0`, I-JSON/JCS): for each fact
+slot, its class (kind and scope, as in `src/core/Recon/Graph.idr`), its
+comparison map, its authority and the upstream fields it reads. The `observe`
+stage (`src/interface/ffi/src/observe.zig`) projects docudactyl's bundle, the
+deed's facts and the git authors through it. See ADR 0004
+(`docs/decisions/0004-observe-projects-upstream-records.adoc`). Check it with
+`ijson-jcs check --profile estate-file src/definitions/slots.json`.
