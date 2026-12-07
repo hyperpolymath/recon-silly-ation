@@ -2,7 +2,8 @@
 # observe v0 end to end on this repository: docudactyl's docs-ingest makes
 # the bundle, the deed and git producers make the other inputs, observe
 # projects them through src/definitions/slots.json, and ijson-jcs checks
-# that every input and the output are I-JSON/JCS. Every external tool is
+# that the table, the inputs made here and the output are I-JSON/JCS, and
+# that docudactyl's bundle is I-JSON. Every external tool is
 # pinned: Zig tarballs by sha256, docudactyl and ijson-jcs by commit.
 name: Observe check
 on:
@@ -15,6 +16,7 @@ on:
       - 'scripts/deed-field.sh'
       - 'scripts/git-authors.sh'
       - 'tests/observe_e2e.sh'
+      - 'tests/git_authors_test.sh'
       - '.github/workflows/observe-check.yml'
   pull_request:
     paths:
@@ -24,6 +26,7 @@ on:
       - 'scripts/deed-field.sh'
       - 'scripts/git-authors.sh'
       - 'tests/observe_e2e.sh'
+      - 'tests/git_authors_test.sh'
       - '.github/workflows/observe-check.yml'
   workflow_dispatch:
 
@@ -90,5 +93,7 @@ jobs:
           git -C "$d" checkout -q FETCH_HEAD
           (cd "$d" && cargo build --release --locked)
           echo "IJSON_JCS=$d/target/release/ijson-jcs" >> "$GITHUB_ENV"
+      - name: git-authors on planted repositories (conflict merge, long file list)
+        run: bash tests/git_authors_test.sh
       - name: observe end to end
         run: bash tests/observe_e2e.sh
