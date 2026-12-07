@@ -87,6 +87,15 @@ pub const Table = struct {
     slots: []const SlotDef,
 };
 
+fn optEql(a: ?[]const u8, b: ?[]const u8) bool {
+    if (a == null or b == null) return a == null and b == null;
+    return std.mem.eql(u8, a.?, b.?);
+}
+
+fn sameSource(a: Source, b: Source) bool {
+    return a.from == b.from and optEql(a.clause, b.clause) and optEql(a.key, b.key) and optEql(a.path, b.path);
+}
+
 /// Parse and check a slot table. Fails closed on anything it cannot vouch for.
 pub fn parseTable(arena: std.mem.Allocator, bytes: []const u8) Error!Table {
     const tb = std.json.parseFromSliceLeaky(Table, arena, bytes, .{
@@ -99,7 +108,9 @@ pub fn parseTable(arena: std.mem.Allocator, bytes: []const u8) Error!Table {
         for (tb.slots[0..i]) |p| if (std.mem.eql(u8, p.name, s.name)) return error.BadTable;
         if (s.sources.len == 0) return error.BadTable;
         const per_file = s.scope == .@"per-file";
-        for (s.sources) |src| {
+        for (s.sources, 0..) |src, j| {
+            // The same source twice would record each observation twice.
+            for (s.sources[0..j]) |q| if (sameSource(q, src)) return error.BadTable;
             // A per-file slot reads per-file sources only, and the reverse.
             if (src.from.perFile() != per_file) return error.BadTable;
             switch (src.from) {
@@ -488,6 +499,9 @@ test "the table fails closed" {
         ,
         // no sources
         \\{"schema":"slot-table/v0","slots":[{"name":"x","kind":"identity","scope":"repo-wide","compare":"exact","sources":[]}]}
+        ,
+        // the same source twice in one slot
+        \\{"schema":"slot-table/v0","slots":[{"name":"x","kind":"identity","scope":"repo-wide","compare":"exact","sources":[{"from":"repo-name"},{"from":"repo-name"}]}]}
         ,
     };
     for (bad) |b| try t.expectError(error.BadTable, parseTable(al, b));

@@ -13,8 +13,10 @@
 # - every file at HEAD has a per-file credit slot with at least one git-log
 #   observation, and every credit slot is kind credit, scope per-file;
 # - the only gap is the missing attribution field (docudactyl#99);
-# - the slot table, every input and the output are I-JSON/JCS in the estate
-#   file profile (hyperpolymath/ijson-jcs).
+# - the slot table, the deed facts, the git authors and the output are
+#   I-JSON/JCS in the estate file profile (hyperpolymath/ijson-jcs);
+# - docudactyl's bundle is I-JSON (ijson-jcs canonicalises it). It is not
+#   JCS-serialised, and that is docudactyl's to change, not checked here.
 #
 # Needs: DOCS_INGEST (docudactyl docs-ingest binary), IJSON_JCS (ijson-jcs
 # binary), the observe binary built under src/interface/ffi (zig build), git,
@@ -35,6 +37,11 @@ git ls-tree -r --name-only HEAD > "$w/files.txt"
 "$DOCS_INGEST" --repo hyperpolymath/recon-silly-ation --rev "$rev" --root . --files "$w/files.txt" > "$w/bundle.json"
 bash scripts/deed-facts.sh src/definitions/slots.json > "$w/deed.json"
 bash scripts/git-authors.sh "$rev" > "$w/authors.json"
+# A bad slot table must stop deed-facts.sh, never yield an empty fact list.
+printf '{not json' > "$w/bad-table.json"
+if bash scripts/deed-facts.sh "$w/bad-table.json" > "$w/bad-facts.json" 2>/dev/null; then
+  echo "FAIL deed-facts.sh accepted a malformed slot table"; exit 1
+fi
 "$OBSERVE" --table src/definitions/slots.json --bundle "$w/bundle.json" --deed "$w/deed.json" --authors "$w/authors.json" > "$w/obs.json"
 
 failed=0
@@ -55,6 +62,8 @@ want=$(wc -l < "$w/files.txt")
 got=$(jq '[.slots[] | select(.name | startswith("credit:")) | select(any(.observations[]; .surface | startswith("git-log:")))] | length' "$w/obs.json")
 if [ "$got" -eq "$want" ]; then echo "ok   a credit slot with git authors for each of the $want files at HEAD"
 else echo "FAIL credit slots with git authors: $got, files at HEAD: $want"; failed=1; fi
+if "$IJSON_JCS" canon < "$w/bundle.json" > /dev/null 2>"$w/canon.err"; then echo "ok   I-JSON: bundle.json (docudactyl's)"
+else echo "FAIL I-JSON: bundle.json: $(cat "$w/canon.err")"; failed=1; fi
 for f in src/definitions/slots.json "$w/deed.json" "$w/authors.json" "$w/obs.json"; do
   if out=$("$IJSON_JCS" check --profile estate-file "$f" 2>&1); then echo "ok   JCS: ${f##*/}"
   else echo "FAIL JCS: $out"; failed=1; fi

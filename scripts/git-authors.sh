@@ -13,16 +13,29 @@
 set -euo pipefail
 rev="$(git rev-parse --verify "${1:-HEAD}^{commit}")"
 
-# Records: an author line marked with a NUL-free sentinel, then file names.
-git log --no-renames --format='%x01%an' --name-only "$rev" |
-awk -v present="$(git ls-tree -r --name-only "$rev" | tr '\n' '\001')" '
-  BEGIN { n = split(present, ps, "\001"); for (i = 1; i <= n; i++) if (ps[i] != "") keep[ps[i]] = 1 }
+# The files present at REV, one per line. awk reads them as its first input
+# rather than as one -v argument, which Linux caps at 128 KiB.
+present="$(mktemp)"
+trap 'rm -f "$present"' EXIT
+git ls-tree -r --name-only "$rev" > "$present"
+if [ ! -s "$present" ]; then  # no files at REV: nothing to credit
+  jq -n -S -c --arg rev "$rev" '{schema: "git-authors/v0", rev: $rev, files: []}'
+  exit 0
+fi
+
+# Records: an author line marked with a sentinel, then file names. A merge
+# lists the files it changed against every parent (dense combined diff), so
+# whoever resolved a conflict is credited for that file and not for the
+# files the merged branch brought in (-m would credit them for those too).
+git log --no-renames --diff-merges=dense-combined --format='%x01%an' --name-only "$rev" |
+awk '
+  NR == FNR { keep[$0] = 1; next }
   /^\001/ { author = substr($0, 2); next }
   $0 == "" { next }
   ($0 in keep) && !((($0) SUBSEP author) in seen) {
     seen[$0, author] = 1
     print $0 "\t" author
-  }' |
+  }' "$present" - |
 jq -R -s -S -c --arg rev "$rev" '
   split("\n") | map(select(length > 0) | split("\t") | {path: .[0], author: .[1]})
   | reduce .[] as $r ({}; .[$r.path] += [$r.author])

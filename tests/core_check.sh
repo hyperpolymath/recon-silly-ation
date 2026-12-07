@@ -34,8 +34,13 @@ fi
 ./build/exec/core-check
 
 failed=0
-if idris2 --check Control.idr >control.log 2>&1; then
-  echo "ok   reject control typechecks"
+# The gate's standard (scripts/check-proofs.sh): idris2 --check can exit 0 on
+# a missing import or with holes left, so require no Error: line and ask the
+# REPL for holes.
+if idris2 --check Control.idr >control.log 2>&1 \
+   && ! grep -q '^Error:' control.log \
+   && printf ':m\n:q\n' | idris2 --no-banner Control.idr 2>&1 | grep -q 'No holes'; then
+  echo "ok   reject control typechecks, no holes"
 else
   cat control.log >&2
   echo "FAIL reject control does not typecheck"
