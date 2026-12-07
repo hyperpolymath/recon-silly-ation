@@ -20,8 +20,15 @@ deed="${2:-$(bash "$here/deed-field.sh" --find .)}" || { echo "deed-facts: no si
 [ -r "$deed" ] || { echo "deed-facts: cannot read $deed" >&2; exit 2; }
 deed="${deed#./}"   # surfaces are repo-relative paths
 
+# Read the table first and fail on a bad one: a jq failure inside a process
+# substitution would not stop the loop, and an empty fact list would then
+# claim the deed states none of the fields.
+wanted="$(jq -r '.slots[].sources[] | select(.from == "deed") | "\(.clause)\u001f\(.key)"' "$table")" ||
+  { echo "deed-facts: cannot read the slot table $table" >&2; exit 2; }
+
 facts='[]'
 while IFS=$'\x1f' read -r clause key; do
+  [ -n "$key" ] || continue
   # Exit 1 from deed-field.sh means the field is absent: leave it out.
   # (The separator is 0x1f, not a tab: read collapses leading whitespace
   # separators, which would drop the empty clause that names the header.)
@@ -31,7 +38,7 @@ while IFS=$'\x1f' read -r clause key; do
     rc=$?
     [ "$rc" -eq 1 ] || { echo "deed-facts: deed-field.sh failed ($rc) on $clause $key" >&2; exit 2; }
   fi
-done < <(jq -r '.slots[].sources[] | select(.from == "deed") | "\(.clause)\u001f\(.key)"' "$table" | sort -u)
+done < <(printf '%s\n' "$wanted" | sort -u)
 
 jq -n -S -c --arg p "$deed" --arg h "$(sha256sum "$deed" | cut -d' ' -f1)" --argjson f "$facts" \
   '{schema: "deed-facts/v0", path: $p, sha256: $h, facts: $f}'
